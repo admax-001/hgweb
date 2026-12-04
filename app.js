@@ -1,4 +1,4 @@
-// 黄果解析站 · 共享脚本
+// 花生解析站 · 共享脚本
 //
 // 架构改为浏览器直连源站，Worker 只做封面解密兜底。
 //
@@ -87,7 +87,7 @@ function mediaUrl(p) {
 function imgTag(url, alt, cls) {
   const real = mediaUrl(url);
   const ph = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="240" height="320" fill="#1a1a1a"/><text x="120" y="165" fill="#555" font-size="15" text-anchor="middle">黄果</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="240" height="320" fill="#1a1a1a"/><text x="120" y="165" fill="#555" font-size="15" text-anchor="middle">花生</text></svg>'
   );
   const klass = cls ? ' class="' + cls + '"' : '';
   const attr = real ? ' data-src="' + esc(real) + '"' : '';
@@ -139,7 +139,7 @@ function shapeResponse(path, raw) {
         vod_pic: mediaUrl(d.cover || ''),
         vod_remarks: '吃瓜',
         vod_desc: cleanTitle(content),
-        vod_tags: d.tags || [],
+        vod_tags: (d.tags || []).map(cleanTitle),
         episodes: video ? [{ ep: '1', url: video, title: '第1集' }] : []
       }],
       total: 1
@@ -178,7 +178,7 @@ function shapeResponse(path, raw) {
         vod_name: cleanTitle(post.title || ''),
         vod_pic: mediaUrl(post.cover || ''),
         vod_remarks: post.publish_time || post.created_at || '吃瓜',
-        vod_tags: post.tags || [],
+        vod_tags: (post.tags || []).map(cleanTitle),
         vod_desc: post.desc || ''
       })),
       total: pg.total || 0,
@@ -229,6 +229,7 @@ function cleanTitle(s) {
   t = t.replace(/全集在线观看/g, '');
   t = t.replace(/[-–—|]\s*黄果短剧(吃瓜社区|社区)?\s*$/, '');
   t = t.replace(/黄果吃瓜侠\s*[·•]\s*\d{4}-\d{2}-\d{2}\s*[·•]\s*\S*/g, '');
+  t = t.replace(/黄果/g, '花生');
   t = t.replace(/吃瓜社区/g, '');
   return t.replace(/\s+/g, ' ').trim();
 }
@@ -250,7 +251,7 @@ function fromItem(it) {
     vod_pic: mediaUrl(it.cover || ''),
     vod_remarks: remarksOf(it),
     vod_score: it.score || '',
-    vod_desc: it.description || '',
+    vod_desc: cleanTitle(it.description || ''),
     episode_count: Number(it.episode_count || 0),
     total_episodes: Number(it.total_episodes || 0),
     is_finished: !!it.is_finished
@@ -259,10 +260,10 @@ function fromItem(it) {
 
 function cardHtml(x) {
   const score = x.vod_score ? `<i class="score">${esc(String(x.vod_score))}</i>` : '';
-  const pic = x.vod_pic ? imgTag(x.vod_pic, x.vod_name) : '<span>黄果</span>';
+  const pic = x.vod_pic ? imgTag(x.vod_pic, x.vod_name) : '<span>花生</span>';
   return `<article class="card" data-id="${esc(x.vod_id)}">`
     + `<div class="cover">${pic}${score}</div>`
-    + `<div class="card-body"><h3>${esc(x.vod_name)}</h3><p>${esc(x.vod_remarks || '黄果短剧')}</p></div></article>`;
+    + `<div class="card-body"><h3>${esc(x.vod_name)}</h3><p>${esc(cleanTitle(x.vod_remarks || '花生短剧'))}</p></div></article>`;
 }
 
 function gridHtml(list) {

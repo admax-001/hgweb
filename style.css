@@ -39,6 +39,16 @@ a{color:inherit}
 .visit-stats article{display:grid;gap:12px;padding:18px;background:#fff;border:1px solid var(--line)}
 .visit-stats article span{color:var(--muted);font-size:12px}
 .visit-stats article strong{font:600 22px "DM Mono",monospace;overflow-wrap:anywhere}
+.page-gate{min-height:calc(100vh - 128px);display:grid;place-items:center;padding:32px 20px}
+.page-gate[hidden]{display:none}
+.page-gate-card{width:min(420px,100%);display:grid;gap:14px;padding:32px;background:#fff;border:1px solid var(--line)}
+.page-gate-card h1{margin:0;font-size:26px}
+.page-gate-card p{margin:0;color:var(--muted);font-size:13px}
+.page-gate-card label{margin-top:8px;font-size:12px}
+.page-gate-card input{width:100%;padding:12px;border:1px solid var(--line);font-size:16px}
+.page-gate-card button{padding:12px;background:var(--ink);border:0;color:#fff;font-weight:700;cursor:pointer}
+.page-gate-card button:hover{background:#333}
+.gate-error{min-height:18px;color:var(--red);font-size:12px}
 .grid{padding:18px 0 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:24px}
 .grid.mini{padding:22px 0 0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .card{cursor:pointer}

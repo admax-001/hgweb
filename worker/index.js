@@ -1,4 +1,4 @@
-// 黄果短剧解析 Worker（Cloudflare Workers 免费档）
+// 花生短剧解析 Worker（Cloudflare Workers 免费档）
 // 数据来源：https://huangguoai.com
 // 适配参考：jinshengchan/huangguo-fongmi、cluntop/tvbox(huangguo.py / huangguo2.py)
 //
@@ -32,7 +32,7 @@ const CATEGORIES = [
   { type_id: 'ai-huanlian', type_name: 'AI换脸' },
   { type_id: 'ai-mogai', type_name: 'AI魔改' },
   { type_id: 'ranks', type_name: '排行榜' },
-  { type_id: 'chigua', type_name: '黄果吃瓜' },
+  { type_id: 'chigua', type_name: '花生吃瓜' },
   { type_id: 'topics', type_name: '话题精选' }
 ];
 const SORTS = [
@@ -75,6 +75,7 @@ function cleanTitle(s) {
   t = t.replace(/[-–—|]\s*黄果短剧(吃瓜社区|社区)?\s*$/, '');
   t = t.replace(/黄果吃瓜侠\s*[·•]\s*\d{4}-\d{2}-\d{2}\s*[·•]\s*[^\s]*/g, '');
   t = t.replace(/吃瓜社区/g, '');
+  t = t.replace(/黄果/g, '花生');
   t = t.replace(/\s+/g, ' ').trim();
   return t;
 }
@@ -141,7 +142,7 @@ function buildRemarks(it) {
     parts.push('更新至' + it.episode_count + '集');
   }
   if (it.score) parts.push(it.score + '分');
-  if (Array.isArray(it.tags) && it.tags.length) parts.push(it.tags.slice(0, 3).join('·'));
+  if (Array.isArray(it.tags) && it.tags.length) parts.push(it.tags.slice(0, 3).map(cleanTitle).join('·'));
   return parts.join(' · ');
 }
 function fromApiItem(it) {
@@ -152,8 +153,8 @@ function fromApiItem(it) {
     vod_remarks: buildRemarks(it),
     vod_score: it.score || 0,
     vod_hot: it.hot || 0,
-    vod_tags: it.tags || [],
-    vod_desc: it.description || '',
+    vod_tags: (it.tags || []).map(cleanTitle),
+    vod_desc: cleanTitle(it.description || ''),
     vod_episode_count: it.episode_count || 0,
     vod_finished: !!it.is_finished,
     vod_original: !!it.is_original,
@@ -374,8 +375,8 @@ async function detail(id) {
           vod_name: cleanTitle(post.title || '吃瓜' + pid),
           vod_pic: imageProxy(post.cover || ''),
           vod_remarks: '吃瓜',
-          vod_desc: stripTags(content),
-          vod_tags: post.tags || [],
+          vod_desc: cleanTitle(stripTags(content)),
+          vod_tags: (post.tags || []).map(cleanTitle),
           episodes: stream ? [{ ep: '1', url: stream, title: epTitle(1) }] : []
         }]
       };
@@ -649,7 +650,7 @@ async function handle(request) {
     if (url.pathname === '/media') return media(url.searchParams.get('url'));
     if (url.pathname === '/raw') return proxyRaw(url.searchParams.get('url'), origin);
     if (url.pathname.indexOf('/api') !== 0) {
-      return new Response('Huangguo Parser API', { headers: { ...CORS, 'content-type': 'text/plain;charset=utf-8' } });
+      return new Response('Peanut Parser API', { headers: { ...CORS, 'content-type': 'text/plain;charset=utf-8' } });
     }
 
     const p = url.pathname.slice(4);

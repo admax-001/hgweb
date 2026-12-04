@@ -3,25 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>黄果吃瓜 · 黄果解析</title>
-<link rel="stylesheet" href="style.css?v=20261204a">
+<title>花生吃瓜 · 花生解析</title>
+<link rel="stylesheet" href="style.css?v=20261204b">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><a class="mark" href="index.html">黄</a><div><a class="home-link" href="index.html"><strong>黄果解析</strong></a><small>黄果吃瓜</small></div></div>
+  <div class="brand"><a class="mark" href="index.html">花</a><div><a class="home-link" href="index.html"><strong>花生解析</strong></a><small>花生吃瓜</small></div></div>
   <nav class="top-nav">
     <a href="index.html">全部剧集</a>
     <a href="ranks.html">排行榜</a>
     <a href="topics.html">专辑专题</a>
-    <a class="active" href="chigua.html">黄果吃瓜</a>
+    <a class="active" href="chigua.html">花生吃瓜</a>
     <a href="api.html">接口</a>
     <a href="https://huangguoai.com" target="_blank" rel="noreferrer">官方站 ↗</a>
   </nav>
 </header>
 
-<main>
+<section class="page-gate" id="page-gate" aria-labelledby="gate-title">
+  <form class="page-gate-card" id="gate-form">
+    <span class="section-label">PASSWORD REQUIRED</span>
+    <h1 id="gate-title">花生吃瓜访问验证</h1>
+    <p>请输入访问密码以继续。</p>
+    <label for="gate-password">访问密码</label>
+    <input id="gate-password" name="password" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{8}" maxlength="8" required>
+    <button type="submit">验证并进入</button>
+    <div class="gate-error" id="gate-error" role="alert" aria-live="polite"></div>
+  </form>
+</section>
+
+<main id="chigua-content" hidden>
   <section class="hero compact">
-    <div class="eyebrow">CHIGUA · 黄果吃瓜</div>
+    <div class="eyebrow">CHIGUA · 花生吃瓜</div>
     <h1>吃瓜</h1>
     <p>本地浏览器访问统计与吃瓜图文，每页 50 条。</p>
   </section>
@@ -53,12 +65,13 @@
 
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
-<script src="app.js?v=20261204e"></script>
+<script src="app.js?v=20261204f"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const STATE = { cate: 'all', page: 0, pages: 1, total: 0, loading: false };
 const LABEL = { all: '全部吃瓜', remen: '热门吃瓜', yuanchuang: 'AI原创' };
 const VISIT_STATS_KEY = 'hg-chigua-local-stats-v1';
+const PAGE_PASSWORD = '70129527';
 
 function updateVisitStats() {
   const now = new Date();
@@ -119,8 +132,24 @@ window.addEventListener('scroll', () => {
 });
 
 chips($('#chigua-tabs'), CHIGUA_TABS, STATE.cate, (v) => { STATE.cate = v; $('#heading').textContent = LABEL[v] || v; reset(); });
-updateVisitStats();
-reset();
+
+function unlockPage() {
+  $('#page-gate').hidden = true;
+  $('#chigua-content').hidden = false;
+  updateVisitStats();
+  reset();
+}
+
+$('#gate-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if ($('#gate-password').value !== PAGE_PASSWORD) {
+    $('#gate-error').textContent = '密码错误，请重试。';
+    $('#gate-password').select();
+    return;
+  }
+  $('#gate-error').textContent = '';
+  unlockPage();
+});
 </script>
 </body>
 </html>

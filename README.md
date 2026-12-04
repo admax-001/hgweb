@@ -1,4 +1,4 @@
-# 黄果解析站
+# 花生解析站
 # 好用的话给DR点个Star好吗秋梨膏！
 # 到底是谁在用爬虫爬我这里数据 后端接口要爆了宝宝，你去爬源站不好吗，已加反爬
 
@@ -12,10 +12,11 @@
 | `play.html` | **独立播放页**（`?id={ID}&ep={集数}`）：播放器 + 剧集信息 + 选集 + 上一集/下一集 + 相关推荐 + 片源完整性提示 |
 | `ranks.html` | 排行榜（热播榜 / 推荐榜 / 潜力榜） |
 | `topics.html` | 专辑专题 |
-| `chigua.html` | 黄果吃瓜 + 当前浏览器本地访问统计（不代表全站访客数据） |
+| `chigua.html` | 花生吃瓜 + 密码访问 + 当前浏览器本地访问统计（不代表全站访客数据） |
 | `api.html` | 接口列表（每行可点击直接测试） |
 
 所有列表页统一 **每批 50 条**（`PAGE_SIZE = 50`，定义在 `app.js`），滚动到底部自动加载。
+吃瓜页密码门是前端访问提示，不是安全认证；固定密码会出现在前端资源中，不应用于保护敏感信息。
 
 ## 地址
 
@@ -33,7 +34,7 @@
 | GET | `/api/category/{tid}?page&size&sort` | 分类列表，`tid` = `ai-duanju` / `ai-manju` / `ai-huanlian` / `ai-mogai` |
 | GET | `/api/ranks/{type}?page&size` | 排行榜，`type` = `hot` / `recommend` / `potential` |
 | GET | `/api/topics` / `/api/topics?slug={slug}` | 话题专辑列表 / 专辑内视频 |
-| GET | `/api/chigua?cate&page&size` | 黄果吃瓜，`cate` = `all` / `remen` / `yuanchuang` |
+| GET | `/api/chigua?cate&page&size` | 吃瓜文章，`cate` = `all` / `remen` / `yuanchuang` |
 | GET | `/api/search/{关键词}?page&size` | 搜索 |
 | GET | `/api/detail/{id}` | 详情 + 剧集列表 |
 | GET | `/api/play?url={id或页面地址}&ep={集数}` | 播放解析（含片源完整性校验） |
@@ -65,7 +66,7 @@
 2. **播放解析用官方接口**：`/api/videos/{id}/play?ep=N` 返回 `video_url`、`duration`、`title`、`ep_num`，比读页面 `videoInitialData` 更规范；页面数据仅作兜底。
 3. **封面是加密二进制**：封面响应为 AES-CBC 加密的**原始二进制**（不是 base64 文本），密钥 `f5d965df75336270`、IV `97b60394abc2fbe1`；Worker 按二进制解密后校验 JPEG/PNG/WebP/GIF 魔数再返回。
 4. **解析按容器块边界切分**：以 `hg-drama-card` / `hg-rank-item` / `hg-post-card` 为边界，**不使用字符窗口**，避免跨卡片串行。
-5. **名称统一**：`cleanTitle()` 剥离 `sr-only` 辅助文本、站点后缀、`黄果吃瓜侠·日期·分类` 前缀；剧集标题一律规范为「第N集」。
+5. **名称统一**：`cleanTitle()` 剥离 `sr-only` 辅助文本、源站后缀与吃瓜作者前缀，并将展示文字中的旧品牌名替换为“花生”；剧集标题一律规范为「第N集」。
 6. **HLS 必须用 hls.js**：Chrome / Edge 的 `<video>` 原生不支持 m3u8，且该源为 AES-128 加密切片；播放页用 hls.js，通过 `/raw` 重写分片与密钥 URI，播放器库由 `/hls.js` 代理。
 
 ## 关键事实：CDN 按「请求出口 IP」下发不同播放列表
