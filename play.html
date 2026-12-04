@@ -75,7 +75,7 @@
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
 <script src="https://b9.wyzshy.dpdns.org/hls.js"></script>
-<script src="app.js?v=20261204c"></script>
+<script src="app.js?v=20261204e"></script>
 <script>
 const $=s=>document.querySelector(s);
 let hlsPlayer=null;
@@ -262,9 +262,10 @@ async function init(){
     if(!x)throw Error('详情为空');
     DATA.list=x;
     DATA.episodes=x.episodes||[];
-    document.title=x.vod_name+' · 第'+ep+'集 · 黄果解析';
+    const isPost=DATA.id.startsWith('post_')||DATA.id.startsWith('archives_');
+    document.title=isPost?x.vod_name+' · 黄果吃瓜':x.vod_name+' · 第'+ep+'集 · 黄果解析';
     $('#title').textContent=x.vod_name;
-    $('#player-title').textContent=x.vod_name+' · 第'+ep+'集';
+    $('#player-title').textContent=isPost?x.vod_name:x.vod_name+' · 第'+ep+'集';
     $('#desc').textContent=x.vod_desc||'暂无简介';
     $('#tags').innerHTML=(x.vod_tags||[]).map(t=>`<span>${esc(t)}</span>`).join('');
     $('#poster').innerHTML=x.vod_pic?imgTag(x.vod_pic,x.vod_name):'<span>黄果</span>';
@@ -284,11 +285,14 @@ async function init(){
     loadRelated(id);
     if(DATA.episodes.length){
       loadEpisode(ep,false);
+    }else if(isPost){
+      document.body.classList.add('article-view');
+      $('.ep-block').hidden=true;
+      $('.info-col > .section-label').textContent='ARTICLE · 黄果吃瓜';
+      setPlayerStatus('源站未提供视频流，以下为文章内容');
     }else{
       $('#player-loading').textContent='没有可播放的视频';
-      setPlayerStatus(DATA.id.startsWith('post_')
-        ?'这是图文内容，源站未提供视频流'
-        :'该条目没有可用播放地址','bad');
+      setPlayerStatus('该条目没有可用播放地址','bad');
     }
   }catch(e){
     $('#title').textContent='详情读取失败';

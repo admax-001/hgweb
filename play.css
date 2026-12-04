@@ -46,6 +46,8 @@
 .episodes button:hover{background:var(--accent);border-color:var(--ink)}
 .episodes button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
 .related-block .grid{padding:14px 0 0}
+.article-view .player-wrap{display:none}
+.article-view .info-grid{padding-top:0}
 @media(max-width:860px){
   .info-grid{grid-template-columns:1fr;gap:22px}
   .poster-col{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:start}

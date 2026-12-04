@@ -108,6 +108,7 @@ function translatePath(path) {
     const sep = qs ? '&' : '?';
     return '/search?q=' + m[1] + (qs ? sep + qs.slice(1) : '');
   }
+  if ((m = p.match(/^\/detail\/(?:post|archives)_(\d+)$/))) return '/posts/' + m[1];
   // /detail/{id}  ->  /videos/{id}
   if ((m = p.match(/^\/detail\/([^\/]+)$/))) return '/videos/' + m[1];
   // /chigua?...  ->  /posts?...  站点把吃瓜放在 posts 下
@@ -123,19 +124,81 @@ function shapeResponse(path, raw) {
   if (p === '/' || p === '/categories') return raw;
   const d = raw && raw.data;
   if (!d) return raw;
+  if (/^\/detail\/(?:post|archives)_\d+$/.test(p) && d.id) {
+    const content = String(d.content || '');
+    const video = typeof d.video_url === 'string' && /^https?:\/\//i.test(d.video_url)
+      ? d.video_url
+      : ((content.match(/<video[^>]+src=["']([^"']+)["']/i)
+        || content.match(/<iframe[^>]+src=["']([^"']+)["']/i)
+        || content.match(/https?:\/\/[^\s"'<>]+\.(?:m3u8|mp4)(?:\?[^\s"'<>]*)?/i) || [])[1] || '');
+    const id = path.match(/(?:post|archives)_(\d+)/)[1];
+    return {
+      list: [{
+        vod_id: 'post_' + id,
+        vod_name: cleanTitle(d.title || '吃瓜' + id),
+        vod_pic: mediaUrl(d.cover || ''),
+        vod_remarks: '吃瓜',
+        vod_desc: cleanTitle(content),
+        vod_tags: d.tags || [],
+        episodes: video ? [{ ep: '1', url: video, title: '第1集' }] : []
+      }],
+      total: 1
+    };
+  }
+  if (/^\/detail\/[^/]+$/.test(p) && d.id) {
+    const id = String(d.id);
+    const episodes = (d.episodes || []).map((episode) => {
+      const ep = String(episode.ep_num);
+      return {
+        ep,
+        url: ep === '1' ? SITE + '/video/' + id + '/' : SITE + '/video/' + id + '/ep-' + ep + '/',
+        title: '第' + ep + '集',
+        duration: episode.duration || 0
+      };
+    });
+    return {
+      list: [{
+        ...fromItem(d),
+        vod_tags: d.tags || [],
+        vod_year: (d.created_at || '').slice(0, 4),
+        vod_finished: !!d.is_finished,
+        vod_author: (d.author && d.author.name) || '',
+        vod_hot: (d.counts && d.counts.hot) || d.hot || 0,
+        vod_created: d.created_at || '',
+        episodes
+      }],
+      total: 1
+    };
+  }
+  if (p === '/chigua' && Array.isArray(d.items)) {
+    const pg = d.pagination || {};
+    return {
+      list: d.items.map((post) => ({
+        vod_id: 'post_' + String(post.id),
+        vod_name: cleanTitle(post.title || ''),
+        vod_pic: mediaUrl(post.cover || ''),
+        vod_remarks: post.publish_time || post.created_at || '吃瓜',
+        vod_tags: post.tags || [],
+        vod_desc: post.desc || ''
+      })),
+      total: pg.total || 0,
+      page: pg.page || 1,
+      pagecount: pg.pages || 1
+    };
+  }
   // 详情：包成 list
   if (/^\/detail\//.test(p)) return { list: [fromItem(d)], total: 1 };
   // 分类 / 搜索 / 榜单：items -> list
   if (d.items) {
     const pg = d.pagination || {};
-    return { list: d.items.map(fromItem), total: pg.total || 0, page: pg.page || 1 };
+    return { list: d.items.map(fromItem), total: pg.total || 0, page: pg.page || 1, pagecount: pg.pages || 1 };
   }
   if (d.id) return { list: [fromItem(d)], total: 1 };
   return raw;
 }
 
 function workerOwnsPath(path) {
-  return /^\/(?:ranks\/|topics(?:[/?]|$)|chigua(?:[/?]|$)|detail\/)/.test(path);
+  return /^\/topics(?:[/?]|$)/.test(path);
 }
 
 // These routes need the Worker's normalized IDs and HTML fallbacks.

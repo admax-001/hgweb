@@ -34,6 +34,11 @@ a{color:inherit}
 .chips button:hover{background:#eae7e0}
 .chips button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
 .status{padding:16px 0 4px;color:var(--muted);font:11px "DM Mono",monospace}
+.stats-note{margin:18px 0 0;color:var(--muted);font-size:12px;line-height:1.7}
+.visit-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:18px 0}
+.visit-stats article{display:grid;gap:12px;padding:18px;background:#fff;border:1px solid var(--line)}
+.visit-stats article span{color:var(--muted);font-size:12px}
+.visit-stats article strong{font:600 22px "DM Mono",monospace;overflow-wrap:anywhere}
 .grid{padding:18px 0 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:24px}
 .grid.mini{padding:22px 0 0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .card{cursor:pointer}

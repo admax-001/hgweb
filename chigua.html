@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>黄果吃瓜 · 黄果解析</title>
-<link rel="stylesheet" href="style.css?v=20261113b">
+<link rel="stylesheet" href="style.css?v=20261204a">
 </head>
 <body>
 <header class="topbar">
@@ -23,7 +23,21 @@
   <section class="hero compact">
     <div class="eyebrow">CHIGUA · 黄果吃瓜</div>
     <h1>吃瓜</h1>
-    <p>吃瓜图文与视频，每页 50 条。</p>
+    <p>本地浏览器访问统计与吃瓜图文，每页 50 条。</p>
+  </section>
+
+  <section class="panel" aria-labelledby="stats-heading">
+    <div class="panel-head">
+      <div><span class="section-label">LOCAL ANALYTICS</span><h2 id="stats-heading">访问统计</h2></div>
+    </div>
+    <p class="stats-note">以下数据仅保存在当前浏览器，不代表网站全站访问量或访客人数。</p>
+    <div class="visit-stats">
+      <article><span>本浏览器累计访问</span><strong id="local-visits">读取中…</strong></article>
+      <article><span>本浏览器今日访问</span><strong id="local-today-visits">读取中…</strong></article>
+      <article><span>首次访问</span><strong id="local-first-visit">读取中…</strong></article>
+      <article><span>最近访问</span><strong id="local-last-visit">读取中…</strong></article>
+    </div>
+    <div class="status" id="stats-status" role="status" aria-live="polite"></div>
   </section>
 
   <section class="panel" id="sec-chigua">
@@ -39,11 +53,37 @@
 
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
-<script src="app.js?v=20261204c"></script>
+<script src="app.js?v=20261204e"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const STATE = { cate: 'all', page: 0, pages: 1, total: 0, loading: false };
 const LABEL = { all: '全部吃瓜', remen: '热门吃瓜', yuanchuang: 'AI原创' };
+const VISIT_STATS_KEY = 'hg-chigua-local-stats-v1';
+
+function updateVisitStats() {
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const nowIso = now.toISOString();
+  try {
+    const saved = localStorage.getItem(VISIT_STATS_KEY);
+    const stats = saved ? JSON.parse(saved) : { visits: 0, today, todayVisits: 0, firstVisitedAt: nowIso };
+    if (!Number.isSafeInteger(stats.visits) || stats.visits < 0 || !stats.firstVisitedAt) {
+      throw new Error('本地统计数据格式无效');
+    }
+    stats.visits += 1;
+    stats.todayVisits = stats.today === today ? (Number(stats.todayVisits) || 0) + 1 : 1;
+    stats.today = today;
+    stats.lastVisitedAt = nowIso;
+    localStorage.setItem(VISIT_STATS_KEY, JSON.stringify(stats));
+    $('#local-visits').textContent = stats.visits.toLocaleString('zh-CN');
+    $('#local-today-visits').textContent = stats.todayVisits.toLocaleString('zh-CN');
+    $('#local-first-visit').textContent = new Date(stats.firstVisitedAt).toLocaleDateString('zh-CN');
+    $('#local-last-visit').textContent = now.toLocaleString('zh-CN');
+    $('#stats-status').textContent = '本地统计已更新。清除浏览器数据后，计数会重置。';
+  } catch (e) {
+    $('#stats-status').textContent = '无法保存本地访问统计：' + String(e.message || e);
+  }
+}
 
 async function loadPage(reset) {
   if (STATE.loading) return;
@@ -79,6 +119,7 @@ window.addEventListener('scroll', () => {
 });
 
 chips($('#chigua-tabs'), CHIGUA_TABS, STATE.cate, (v) => { STATE.cate = v; $('#heading').textContent = LABEL[v] || v; reset(); });
+updateVisitStats();
 reset();
 </script>
 </body>
