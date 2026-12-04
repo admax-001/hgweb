@@ -2,21 +2,23 @@
 # 好用的话给DR点个Star好吗秋梨膏！
 # 到底是谁在用爬虫爬我这里数据 后端接口要爆了宝宝，你去爬源站不好吗，已加反爬
 
-基于 [jinshengchan/huangguo-fongmi](https://github.com/jinshengchan/huangguo-fongmi) 与 [cluntop/tvbox](https://github.com/cluntop/tvbox)（`js/ss/huangguo.py`、`js/ss/huangguo2.py`）的适配逻辑实现。前端部署到 GitHub Pages，API 与跨域代理部署到 Cloudflare Workers 免费档。
+基于 [jinshengchan/huangguo-fongmi](https://github.com/jinshengchan/huangguo-fongmi) 与 [cluntop/tvbox](https://github.com/cluntop/tvbox)（`js/ss/huangguo.py`、`js/ss/huangguo2.py`）的适配逻辑实现。静态前端部署到 Cloudflare Pages，API 与跨域代理部署到 Cloudflare Workers 免费档。
 
 ## 页面结构
 
 | 页面 | 说明 |
 |---|---|
-| `index.html` | **首页：全部剧集**（分类 + 排序 + 搜索，滚动自动加载，每批 50 部） |
+| `index.html` | **首页：全部剧集**（新版首页轮播 + 公告 + 分类/排序/搜索 + 数字分页，每页 8 部） |
 | `play.html` | **独立播放页**（`?id={ID}&ep={集数}`）：播放器 + 剧集信息 + 选集 + 上一集/下一集 + 相关推荐 + 片源完整性提示 |
 | `ranks.html` | 排行榜（热播榜 / 推荐榜 / 潜力榜） |
 | `topics.html` | 专辑专题 |
 | `chigua.html` | 花生吃瓜 + 密码访问 + 当前浏览器本地访问统计（不代表全站访客数据） |
 | `api.html` | 接口列表（每行可点击直接测试） |
 
-所有列表页统一 **每批 50 条**（`PAGE_SIZE = 50`，定义在 `app.js`），滚动到底部自动加载。
+首页、排行榜、专题与吃瓜列表每页最多显示 **8 条**，使用底部数字分页；布局切换按钮可在新版与旧版列表布局间切换。顶部导航包含横向滑动菜单、搜索、博客和未接入登录的个人中心占位面板。
 吃瓜页密码门是前端访问提示，不是安全认证；固定密码会出现在前端资源中，不应用于保护敏感信息。
+
+首页轮播从最新剧集动态读取，最多 8 部。公告内容可在 `index.html` 的 `ANNOUNCEMENTS` 数组中编辑（`text` 为公告文字，`href` 为详情地址）。卡片会在源站提供作者、题材或完结状态字段时显示相应标签。专题作者等字段会由 `worker/index.js` 透传；部署这些改动时请同时更新 Worker。
 
 ## 地址
 

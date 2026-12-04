@@ -132,20 +132,29 @@ async function aesDecrypt(bytes) {
 function imageProxy(u) {
   return isRealImage(u) ? '/media?url=' + encodeURIComponent(abs(u)) : '';
 }
+function tagNames(value) {
+  const tags = Array.isArray(value) ? value : (typeof value === 'string' ? value.split(/[,\s/|]+/) : []);
+  return tags.map((tag) => cleanTitle(typeof tag === 'string' ? tag : tag && (tag.name || tag.title) || '')).filter(Boolean);
+}
 function buildRemarks(it) {
   if (!it) return '';
   const parts = [];
-  if (it.is_finished) {
+  if (isFinished(it.is_finished)) {
     const n = Number(it.total_episodes || it.episode_count || 0);
     parts.push(n ? '全' + n + '集' : '已完结');
   } else if (it.episode_count) {
     parts.push('更新至' + it.episode_count + '集');
   }
   if (it.score) parts.push(it.score + '分');
-  if (Array.isArray(it.tags) && it.tags.length) parts.push(it.tags.slice(0, 3).map(cleanTitle).join('·'));
+  const tags = tagNames(it.tags);
+  if (tags.length) parts.push(tags.slice(0, 3).join('·'));
   return parts.join(' · ');
 }
+function isFinished(value) {
+  return value === true || ['1', 'true', '完结', '已完结'].includes(String(value || '').toLowerCase());
+}
 function fromApiItem(it) {
+  const author = typeof it.author === 'string' ? it.author : (it.author && it.author.name) || it.author_name || '';
   return {
     vod_id: String(it.id || it.video_id || ''),
     vod_name: cleanTitle(it.title || ''),
@@ -153,10 +162,12 @@ function fromApiItem(it) {
     vod_remarks: buildRemarks(it),
     vod_score: it.score || 0,
     vod_hot: it.hot || 0,
-    vod_tags: (it.tags || []).map(cleanTitle),
+    vod_tags: tagNames(it.tags),
+    vod_author: cleanTitle(author),
     vod_desc: cleanTitle(it.description || ''),
     vod_episode_count: it.episode_count || 0,
-    vod_finished: !!it.is_finished,
+    vod_finished: isFinished(it.is_finished),
+    vod_status: cleanTitle(it.status_text || it.status || ''),
     vod_original: !!it.is_original,
     vod_created: it.created_at || ''
   };
@@ -319,7 +330,8 @@ async function topics(slug, page, size) {
         vod_name: cleanTitle(t.title),
         vod_pic: imageProxy(t.cover || ''),
         vod_remarks: t.video_count + '部',
-        vod_tags: [],
+        vod_tags: tagNames(t.tags),
+        vod_author: cleanTitle((typeof t.author === 'string' ? t.author : t.author && t.author.name) || t.author_name || ''),
         vod_desc: t.intro || ''
       })),
       page: 1, pagecount: 1, total: items.length, limit: size, source: 'api'
@@ -423,10 +435,10 @@ async function detail(id) {
         vod_tags: d.tags || [],
         vod_year: (d.created_at || '').slice(0, 4),
         vod_episode_count: d.episode_count || eps.length,
-        vod_finished: !!d.is_finished,
+        vod_finished: isFinished(d.is_finished),
         vod_original: !!d.is_original,
         vod_created: d.created_at || '',
-        vod_author: (d.author && d.author.name) || '',
+        vod_author: cleanTitle((typeof d.author === 'string' ? d.author : d.author && d.author.name) || ''),
         vod_hot: (d.counts && d.counts.hot) || d.hot || 0,
         vod_play_count: (d.counts && d.counts.play) || 0,
         vod_like: (d.counts && d.counts.like) || 0,

@@ -9,7 +9,9 @@
 const SITE = 'https://huangguoai.io';
 // Worker 只做兜底。留一个就够，额度是账号级的。
 const WORKER = 'https://b9.wyzshy.dpdns.org';
-const PAGE_SIZE = 50; // 一页 50 条
+const PAGE_SIZE = 8;
+const BLOG_URL = 'https://huangguoai.io/archives/1224/';
+const LAYOUT_KEY = 'hg-layout-mode';
 
 // 封面解密参数，与 Worker 里一致
 const IMG_KEY = 'f5d965df75336270';
@@ -139,7 +141,7 @@ function shapeResponse(path, raw) {
         vod_pic: mediaUrl(d.cover || ''),
         vod_remarks: '吃瓜',
         vod_desc: cleanTitle(content),
-        vod_tags: (d.tags || []).map(cleanTitle),
+        vod_tags: tagNames(d.tags),
         episodes: video ? [{ ep: '1', url: video, title: '第1集' }] : []
       }],
       total: 1
@@ -159,10 +161,10 @@ function shapeResponse(path, raw) {
     return {
       list: [{
         ...fromItem(d),
-        vod_tags: d.tags || [],
+        vod_tags: tagNames(d.tags),
         vod_year: (d.created_at || '').slice(0, 4),
-        vod_finished: !!d.is_finished,
-        vod_author: (d.author && d.author.name) || '',
+        vod_finished: isFinished(d.is_finished),
+        vod_author: cleanTitle(typeof d.author === 'string' ? d.author : (d.author && d.author.name) || ''),
         vod_hot: (d.counts && d.counts.hot) || d.hot || 0,
         vod_created: d.created_at || '',
         episodes
@@ -178,7 +180,7 @@ function shapeResponse(path, raw) {
         vod_name: cleanTitle(post.title || ''),
         vod_pic: mediaUrl(post.cover || ''),
         vod_remarks: post.publish_time || post.created_at || '吃瓜',
-        vod_tags: (post.tags || []).map(cleanTitle),
+        vod_tags: tagNames(post.tags),
         vod_desc: post.desc || ''
       })),
       total: pg.total || 0,
@@ -236,7 +238,7 @@ function cleanTitle(s) {
 
 function remarksOf(it) {
   const parts = [];
-  if (it.is_finished) {
+  if (isFinished(it.is_finished)) {
     const n = Number(it.total_episodes || it.episode_count || 0);
     parts.push(n ? '全' + n + '集' : '已完结');
   } else if (it.episode_count) parts.push('更新至' + it.episode_count + '集');
@@ -244,7 +246,18 @@ function remarksOf(it) {
   return parts.join(' · ');
 }
 
+function isFinished(value) {
+  return value === true || ['1', 'true', '完结', '已完结'].includes(String(value || '').toLowerCase());
+}
+
+function tagNames(value) {
+  const tags = Array.isArray(value) ? value : (typeof value === 'string' ? value.split(/[,\s/|]+/) : []);
+  return tags.map((tag) => cleanTitle(typeof tag === 'string' ? tag : tag && (tag.name || tag.title) || '')).filter(Boolean);
+}
+
 function fromItem(it) {
+  const author = typeof it.author === 'string' ? it.author : it.author && it.author.name;
+  const finished = isFinished(it.is_finished);
   return {
     vod_id: String(it.id ?? it.video_id ?? ''),
     vod_name: cleanTitle(it.title),
@@ -252,18 +265,35 @@ function fromItem(it) {
     vod_remarks: remarksOf(it),
     vod_score: it.score || '',
     vod_desc: cleanTitle(it.description || ''),
+    vod_tags: tagNames(it.tags),
+    vod_author: cleanTitle(author || ''),
+    vod_finished: finished,
+    vod_created: it.created_at || it.published_at || '',
+    vod_status: cleanTitle(it.status_text || it.status || ''),
     episode_count: Number(it.episode_count || 0),
     total_episodes: Number(it.total_episodes || 0),
-    is_finished: !!it.is_finished
+    is_finished: finished
   };
 }
 
 function cardHtml(x) {
   const score = x.vod_score ? `<i class="score">${esc(String(x.vod_score))}</i>` : '';
   const pic = x.vod_pic ? imgTag(x.vod_pic, x.vod_name) : '<span>花生</span>';
+  const episodeCount = Number(x.episode_count || x.vod_episode_count || x.total_episodes);
+  const finished = x.vod_finished || x.is_finished;
+  const rawStatus = cleanTitle(x.vod_status || x.status || '');
+  const status = /断更/.test(rawStatus) ? '断更' : (finished || /完结/.test(rawStatus) ? '完结' : (/连载|更新中/.test(rawStatus) || episodeCount ? '连载中' : ''));
+  const tags = [
+    ...(x.vod_tags || []).slice(0, 2),
+    x.vod_author,
+    status
+  ].filter(Boolean).slice(0, 4);
+  const tagHtml = tags.length
+    ? `<div class="card-tags">${tags.map((tag) => `<a class="tag-pill" href="index.html?q=${encodeURIComponent(tag)}">${esc(tag)}</a>`).join('')}</div>`
+    : '';
   return `<article class="card" data-id="${esc(x.vod_id)}">`
     + `<div class="cover">${pic}${score}</div>`
-    + `<div class="card-body"><h3>${esc(x.vod_name)}</h3><p>${esc(cleanTitle(x.vod_remarks || '花生短剧'))}</p></div></article>`;
+    + `<div class="card-body"><h3>${esc(x.vod_name)}</h3><p>${esc(cleanTitle(x.vod_remarks || '花生短剧'))}</p>${tagHtml}</div></article>`;
 }
 
 function gridHtml(list) {
@@ -332,7 +362,8 @@ function bootCoverObserver() {
 
 function bindCards(el) {
   el.querySelectorAll('.card').forEach((c) => {
-    c.onclick = () => {
+    c.onclick = (event) => {
+      if (event.target.closest('.tag-pill')) return;
       const id = c.dataset.id;
       if (/^topic_/.test(id)) location.href = 'topics.html?slug=' + encodeURIComponent(id.replace('topic_', ''));
       else location.href = 'play.html?id=' + encodeURIComponent(id) + '&ep=1';
@@ -358,6 +389,127 @@ function chips(el, items, activeKey, onPick) {
 }
 
 function setStatus(el, t) { if (el) el.textContent = t || ''; }
+
+function isLegacyLayout() {
+  try { return localStorage.getItem(LAYOUT_KEY) === 'legacy'; } catch (e) { return false; }
+}
+
+function setupSiteChrome() {
+  const header = document.querySelector('.topbar');
+  if (!header) return;
+  const path = location.pathname;
+  const active = path.includes('ranks') ? 'ranks' : path.includes('topics') ? 'topics' : path.includes('chigua') ? 'chigua' : path.includes('api') ? 'api' : path.includes('blog') ? 'blog' : 'home';
+  const links = [
+    ['home', '全部剧集', 'index.html'],
+    ['ranks', '排行榜', 'ranks.html'],
+    ['topics', '专辑专题', 'topics.html'],
+    ['chigua', '花生吃瓜', 'chigua.html'],
+    ['api', '接口', 'api.html'],
+    ['blog', '博客', BLOG_URL]
+  ];
+  header.className = 'site-header';
+  header.innerHTML = `<div class="site-header-main">
+    <a class="brand" href="index.html" aria-label="花生解析首页"><span class="mark">花</span><span><strong>花生解析</strong><small>短剧 · 专题 · 排行</small></span></a>
+    <form class="global-search" id="global-search"><input name="q" aria-label="搜索作品" placeholder="搜索作品名称或标签" autocomplete="off"><button type="submit" aria-label="搜索">⌕</button></form>
+    <div class="header-actions">
+      <button class="layout-toggle" id="layout-toggle" type="button"></button>
+      <button class="account-toggle" id="account-toggle" type="button" aria-expanded="false" aria-label="个人中心">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6"></path></svg>
+      </button>
+      <div class="account-popover" id="account-popover" hidden><strong>个人中心</strong><span>账号功能暂未开放</span></div>
+    </div>
+  </div>
+  <div class="secondary-nav-wrap">
+    <nav class="secondary-nav" id="secondary-nav" aria-label="主导航">${links.map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}"${key === 'blog' ? ' target="_blank" rel="noreferrer"' : ''}>${label}</a>`).join('')}</nav>
+    <button class="nav-collapse" id="nav-collapse" type="button" aria-expanded="true" aria-label="收起导航">^</button>
+  </div>`;
+  const legacy = isLegacyLayout();
+  document.body.classList.toggle('legacy-layout', legacy);
+  const layoutToggle = document.querySelector('#layout-toggle');
+  const updateLayoutLabel = () => {
+    const old = document.body.classList.contains('legacy-layout');
+    layoutToggle.textContent = old ? '切换新版' : '切换旧版';
+    layoutToggle.setAttribute('aria-label', old ? '切换到新版布局' : '切换到旧版布局');
+    layoutToggle.title = layoutToggle.getAttribute('aria-label');
+  };
+  updateLayoutLabel();
+  layoutToggle.onclick = () => {
+    const old = document.body.classList.toggle('legacy-layout');
+    try { localStorage.setItem(LAYOUT_KEY, old ? 'legacy' : 'new'); } catch (e) {}
+    updateLayoutLabel();
+    document.querySelectorAll('.pagination-bar').forEach((bar) => {
+      if (bar._select) bar._select(1);
+      else if (bar._refresh) bar._refresh();
+    });
+  };
+  const nav = document.querySelector('#secondary-nav');
+  const collapse = document.querySelector('#nav-collapse');
+  let collapsed = false;
+  try { collapsed = sessionStorage.getItem('hg-nav-collapsed') === '1'; } catch (e) {}
+  const setCollapsed = (value) => {
+    collapsed = value;
+    header.classList.toggle('nav-collapsed', collapsed);
+    collapse.textContent = collapsed ? '^' : 'v';
+    collapse.setAttribute('aria-expanded', String(!collapsed));
+    collapse.setAttribute('aria-label', collapsed ? '展开导航' : '收起导航');
+    try { sessionStorage.setItem('hg-nav-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  };
+  collapse.onclick = () => setCollapsed(!collapsed);
+  nav.addEventListener('wheel', (event) => {
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) nav.scrollLeft += event.deltaY;
+  }, { passive: true });
+  setCollapsed(collapsed);
+  document.querySelector('#global-search').onsubmit = (event) => {
+    event.preventDefault();
+    const query = new FormData(event.currentTarget).get('q').trim();
+    if (query) location.href = 'index.html?q=' + encodeURIComponent(query);
+  };
+  const params = new URLSearchParams(location.search);
+  const globalInput = document.querySelector('#global-search input');
+  if (params.has('q')) globalInput.value = params.get('q');
+  const account = document.querySelector('#account-toggle');
+  const popover = document.querySelector('#account-popover');
+  account.onclick = () => {
+    const open = account.getAttribute('aria-expanded') !== 'true';
+    account.setAttribute('aria-expanded', String(open));
+    popover.hidden = !open;
+  };
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.header-actions')) {
+      popover.hidden = true;
+      account.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
+
+function renderPagination(container, page, pages, onSelect) {
+  if (!container) return;
+  pages = Math.max(1, Number(pages) || 1);
+  page = Math.min(pages, Math.max(1, Number(page) || 1));
+  container._select = onSelect;
+  container._refresh = () => renderPagination(container, page, pages, onSelect);
+  document.body.classList.add('has-pagination');
+  if (isLegacyLayout()) {
+    container.innerHTML = page < pages ? '<button class="more-button" type="button">加载更多</button>' : '<span class="pagination-done">已加载全部</span>';
+    const more = container.querySelector('.more-button');
+    if (more) more.onclick = () => onSelect(page + 1);
+    return;
+  }
+  const values = new Set([1, pages, page - 1, page, page + 1]);
+  const list = [...values].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  let html = `<button type="button" data-page="${page - 1}" aria-label="上一页" ${page === 1 ? 'disabled' : ''}>‹</button>`;
+  let previous = 0;
+  for (const n of list) {
+    if (n - previous > 1) html += '<span class="pagination-ellipsis">…</span>';
+    html += `<button type="button" data-page="${n}" class="${n === page ? 'active' : ''}"${n === page ? ' aria-current="page"' : ''}>${n}</button>`;
+    previous = n;
+  }
+  html += `<button type="button" data-page="${page + 1}" aria-label="下一页" ${page === pages ? 'disabled' : ''}>›</button>`;
+  container.innerHTML = html;
+  container.querySelectorAll('button[data-page]').forEach((button) => {
+    button.onclick = () => onSelect(Number(button.dataset.page));
+  });
+}
 
 const CATS_FALLBACK = [
   { type_id: 'ai-duanju', type_name: 'AI成人短剧' },
@@ -558,6 +710,10 @@ async function getPlay(id, ep) {
 
 // 页面就绪即开始监听新卡片并解封面
 if (typeof document !== "undefined") {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootCoverObserver);
-  else bootCoverObserver();
+  const boot = () => {
+    setupSiteChrome();
+    bootCoverObserver();
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 }
