@@ -135,7 +135,7 @@ function shapeResponse(path, raw) {
 }
 
 function workerOwnsPath(path) {
-  return /^\/(?:ranks\/|topics(?:[/?]|$)|chigua(?:[/?]|$)|detail\/(?:post|archives)_)/.test(path);
+  return /^\/(?:ranks\/|topics(?:[/?]|$)|chigua(?:[/?]|$)|detail\/)/.test(path);
 }
 
 // These routes need the Worker's normalized IDs and HTML fallbacks.
