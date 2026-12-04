@@ -75,7 +75,7 @@
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
 <script src="https://gentle-night-e67e.junejune8688qqcom.workers.dev/hls.js"></script>
-<script src="app.js?v=20261113b"></script>
+<script src="app.js?v=20261204a"></script>
 <script>
 const $=s=>document.querySelector(s);
 let hlsPlayer=null;
@@ -229,8 +229,9 @@ async function loadEpisode(ep,push){
     setPlayerStatus(parts.join(' · '));
     playStream(d.url, d.proxy || null, false);
   }catch(e){
-    setPlayerStatus('播放地址解析失败，请换一集重试','bad');
-    $('#player-loading').textContent='解析失败';
+    const reason=String(e&&e.message||e);
+    setPlayerStatus('播放地址解析失败：'+reason,'bad');
+    $('#player-loading').textContent='解析失败：'+reason;
   }
 }
 
