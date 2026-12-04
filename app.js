@@ -134,8 +134,18 @@ function shapeResponse(path, raw) {
   return raw;
 }
 
-// ===== 请求封装：直连源站优先，Worker 兜底 =====
+function workerOwnsPath(path) {
+  return /^\/(?:ranks\/|topics(?:[/?]|$)|chigua(?:[/?]|$)|detail\/(?:post|archives)_)/.test(path);
+}
+
+// These routes need the Worker's normalized IDs and HTML fallbacks.
 async function api(path, options) {
+  if (workerOwnsPath(path)) {
+    const r = await fetch(WORKER + '/api' + path, Object.assign({ headers: Object.assign({}, UA_HEADERS) }, options || {}));
+    if (!r.ok) throw Error('Worker HTTP ' + r.status);
+    return await r.json();
+  }
+
   const target = translatePath(path);
   const url = SITE + '/api' + target;
   try {
@@ -172,7 +182,7 @@ function remarksOf(it) {
 
 function fromItem(it) {
   return {
-    vod_id: String(it.id),
+    vod_id: String(it.id ?? it.video_id ?? ''),
     vod_name: cleanTitle(it.title),
     vod_pic: mediaUrl(it.cover || ''),
     vod_remarks: remarksOf(it),
@@ -346,7 +356,7 @@ async function getChigua(cate, page, size) {
   const items = (d && d.data && d.data.items) || [];
   return {
     list: items.map((p) => ({
-      vod_id: String(p.id),
+      vod_id: 'post_' + String(p.id),
       vod_name: cleanTitle(p.title || p.content || ''),
       vod_pic: mediaUrl(p.cover || ''),
       vod_remarks: p.created_at || ''

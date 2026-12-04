@@ -330,6 +330,25 @@ async function topics(slug, page, size) {
   return { list: cards.slice(0, size), page, pagecount: pm ? Number(pm[1]) : 1, total: cards.length, limit: size, source: 'html' };
 }
 async function chigua(cate, page, size) {
+  const api = await getJson(SITE + '/api/posts?cate=' + encodeURIComponent(cate || 'all') + '&page=' + page + '&size=' + size);
+  if (api && api.data && Array.isArray(api.data.items)) {
+    const p = api.data.pagination || {};
+    return {
+      list: api.data.items.map((it) => ({
+        vod_id: 'post_' + String(it.id),
+        vod_name: cleanTitle(it.title || ''),
+        vod_pic: imageProxy(it.cover || ''),
+        vod_remarks: it.publish_time || it.created_at || '吃瓜',
+        vod_tags: it.tags || [],
+        vod_desc: it.desc || ''
+      })),
+      page: p.page || page,
+      pagecount: p.pages || 1,
+      total: p.total || api.data.items.length,
+      limit: p.size || size,
+      source: 'api'
+    };
+  }
   const base = cate && cate !== 'all' ? '/chigua/' + encodeURIComponent(cate) : '/chigua';
   const html = await getHtml(SITE + base + '/' + (page > 1 ? 'page/' + page + '/' : ''));
   const out = parseChigua(html);
@@ -337,8 +356,31 @@ async function chigua(cate, page, size) {
   return { list: out.slice(0, size), page, pagecount: pm ? Number(pm[1]) : 1, total: out.length, limit: size, source: 'html' };
 }
 async function detail(id) {
-  if (/^archives_/.test(id)) {
-    const pid = id.replace('archives_', '');
+  if (/^(?:post|archives)_/.test(id)) {
+    const pid = id.replace(/^(?:post|archives)_/, '');
+    const postApi = await getJson(SITE + '/api/posts/' + encodeURIComponent(pid));
+    const post = postApi && postApi.data;
+    if (post && String(post.id) === pid) {
+      const content = String(post.content || '');
+      const vm = String(post.video_url || '').match(/^https?:\/\//i)
+        ? [post.video_url]
+        : content.match(/<video[^>]+src=["']([^"']+)["']/i)
+          || content.match(/<iframe[^>]+src=["']([^"']+)["']/i)
+          || content.match(/https?:\/\/[^\s"'<>]+\.(?:m3u8|mp4)(?:\?[^\s"'<>]*)?/i);
+      const stream = vm ? abs(vm[1] || vm[0]) : '';
+      return {
+        list: [{
+          vod_id: 'post_' + pid,
+          vod_name: cleanTitle(post.title || '吃瓜' + pid),
+          vod_pic: imageProxy(post.cover || ''),
+          vod_remarks: '吃瓜',
+          vod_desc: stripTags(content),
+          vod_tags: post.tags || [],
+          episodes: stream ? [{ ep: '1', url: stream, title: epTitle(1) }] : []
+        }]
+      };
+    }
+
     const html = await getHtml(SITE + '/archives/' + pid + '/');
     const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
     const tt = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1];

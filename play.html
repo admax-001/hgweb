@@ -75,7 +75,7 @@
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
 <script src="https://b9.wyzshy.dpdns.org/hls.js"></script>
-<script src="app.js?v=20261204a"></script>
+<script src="app.js?v=20261204b"></script>
 <script>
 const $=s=>document.querySelector(s);
 let hlsPlayer=null;
@@ -220,8 +220,10 @@ async function loadEpisode(ep,push){
   setWarn('');
   $('#player-loading').style.display='';
   try{
-    // 播放地址只能经 Worker 取：源站加密端点拦截了 github.io 的 Origin
-    const d=await getPlay(DATA.id, DATA.ep);
+    const episode=DATA.episodes.find(e=>String(e.ep)===DATA.ep);
+    const d=/^(?:post|archives)_/.test(DATA.id)
+      ? {url:episode&&episode.url||'',proxy:'',source:'page'}
+      : await getPlay(DATA.id, DATA.ep);
     if(!d.url)throw Error('未取到播放地址');
     $('#btn-source').href=d.url;
     const parts=['数据源 '+(d.source==='dx150'?'加密接口':'页面数据')];
@@ -280,7 +282,14 @@ async function init(){
     });
     bindControls();
     loadRelated(id);
-    loadEpisode(ep,false);
+    if(DATA.episodes.length){
+      loadEpisode(ep,false);
+    }else{
+      $('#player-loading').textContent='没有可播放的视频';
+      setPlayerStatus(DATA.id.startsWith('post_')
+        ?'这是图文内容，源站未提供视频流'
+        :'该条目没有可用播放地址','bad');
+    }
   }catch(e){
     $('#title').textContent='详情读取失败';
     setPlayerStatus('详情读取失败：'+String(e.message||e),'bad');
