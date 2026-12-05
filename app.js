@@ -20,6 +20,9 @@ const SITE_ANNOUNCEMENTS = [
 ];
 const ENGLISH_UI = {
   '全部剧集': 'All Episodes', '排行榜': 'Rankings', '专辑专题': 'Topics', '花生吃瓜': 'Peanut Stories',
+  '标签': 'Tags', '全部标签': 'All Tags', '正在加载标签…': 'Loading tags…',
+  '暂无标签': 'No tags available', '标签加载失败，请稍后重试。': 'Could not load tags. Please try again later.',
+  '浏览源站提供的全部标签，点击标签查看相关作品。': 'Browse all tags from the source and click one to find related titles.',
   '接口': 'API', '博客': 'Blog', '我的页面': 'My Page', '花生': 'Peanut',
   '个人中心': 'Profile', '我的页面介绍': 'Your personal page. No account login is available on this site.',
   '站点名称': 'Site Name', '站点地址': 'Site Address', '站点说明': 'About This Site',
@@ -177,7 +180,7 @@ function setLanguage(language) {
   document.title = activeLanguage === 'en' ? englishText(originalPageTitle) : originalPageTitle;
   localizeSubtree(document.body);
   document.querySelectorAll('.language-toggle').forEach((button) => {
-    button.textContent = activeLanguage === 'en' ? '中文' : 'English';
+    button.textContent = activeLanguage === 'en' ? '中' : 'E';
     button.setAttribute('aria-label', activeLanguage === 'en' ? 'Switch language to Chinese' : '切换到英文');
   });
   document.querySelectorAll('.layout-toggle').forEach(updateLayoutToggleLabel);
@@ -589,8 +592,7 @@ function pageSize() {
 }
 
 function updateLayoutToggleLabel(button) {
-  const label = isLegacyLayout() ? '切换新版' : '切换旧版';
-  button.textContent = activeLanguage === 'en' ? englishText(label) : label;
+  button.textContent = isLegacyLayout() ? '新' : '旧';
   button.setAttribute('aria-label', activeLanguage === 'en'
     ? (isLegacyLayout() ? 'Switch to New Layout' : 'Switch to Old Layout')
     : (isLegacyLayout() ? '切换到新版布局' : '切换到旧版布局'));
@@ -623,11 +625,12 @@ function setupSiteChrome() {
   const header = document.querySelector('.topbar');
   if (!header) return;
   const path = location.pathname;
-  const active = path.includes('my.html') ? 'my' : path.includes('ranks') ? 'ranks' : path.includes('topics') ? 'topics' : path.includes('chigua') ? 'chigua' : path.includes('api') ? 'api' : path.includes('blog') ? 'blog' : 'home';
+  const active = path.includes('my.html') ? 'my' : path.includes('tags.html') ? 'tags' : path.includes('ranks') ? 'ranks' : path.includes('topics') ? 'topics' : path.includes('chigua') ? 'chigua' : path.includes('api') ? 'api' : path.includes('blog') ? 'blog' : 'home';
   const links = [
     ['home', '全部剧集', 'index.html'],
     ['ranks', '排行榜', 'ranks.html'],
     ['topics', '专辑专题', 'topics.html'],
+    ['tags', '标签', 'tags.html'],
     ['chigua', '花生吃瓜', 'chigua.html'],
     ['api', '接口', 'api.html'],
     ['blog', '博客', BLOG_GATE_URL]
@@ -662,7 +665,7 @@ function setupSiteChrome() {
   document.body.appendChild(bottomNav);
   const floatingTools = document.createElement('div');
   floatingTools.className = 'floating-tools';
-  floatingTools.innerHTML = '<button class="language-toggle" id="language-toggle" type="button">English</button><button class="layout-toggle" id="layout-toggle" type="button"></button>';
+  floatingTools.innerHTML = '<button class="language-toggle" id="language-toggle" type="button" aria-label="切换到英文">E</button><button class="layout-toggle" id="layout-toggle" type="button"></button>';
   document.body.appendChild(floatingTools);
   const isHomePage = path === '/' || path.endsWith('/index.html');
   if (isHomePage) {

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Worker Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <header class="admin-header">
+    <a href="/admin/" class="admin-brand">花生 · Worker Admin</a>
+    <button id="logout" class="button secondary" type="button" hidden>退出登录</button>
+  </header>
+  <main>
+    <section id="login-panel" class="panel login-panel">
+      <p class="eyebrow">PRIVATE CONSOLE</p>
+      <h1>后台管理</h1>
+      <p>后台账号需先在 Worker 上完成一次性初始化。</p>
+      <form id="login-form">
+        <label>管理员账号<input name="username" autocomplete="username" required maxlength="64"></label>
+        <label>管理员密码<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button class="button primary" type="submit">登录</button>
+      </form>
+      <p id="login-error" class="message" role="alert"></p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <nav class="tabs" aria-label="管理模块">
+        <button type="button" data-tab="overview" class="active">状态与统计</button>
+        <button type="button" data-tab="announcements">公告</button>
+        <button type="button" data-tab="tags">自定义标签</button>
+        <button type="button" data-tab="links">站点链接</button>
+        <button type="button" data-tab="videos">本地视频目录</button>
+      </nav>
+      <section id="tab-overview" class="panel tab-panel">
+        <div class="section-heading"><div><p class="eyebrow">WORKER</p><h1>状态与统计</h1></div><button id="refresh-status" class="button secondary" type="button">刷新状态</button></div>
+        <p class="notice">请求统计仅计算经过此 Worker 的 API/媒体请求，不等同于 Pages 全站访问量或独立访客数；统计异步写入 D1。</p>
+        <div id="status-result" class="status-grid"><p>点击“刷新状态”检查上游接口。</p></div>
+        <h2>近 14 天 Worker 请求</h2>
+        <div class="table-wrap"><table><thead><tr><th>日期</th><th>路由</th><th>请求数</th></tr></thead><tbody id="stats-rows"></tbody></table></div>
+      </section>
+
+      <section id="tab-content" class="tab-panel" hidden>
+        <div class="content-layout">
+          <section class="panel editor-panel">
+            <p class="eyebrow">CONTENT</p><h1 id="editor-title">管理内容</h1>
+            <form id="content-form"></form>
+            <p id="content-error" class="message" role="alert"></p>
+          </section>
+          <section class="panel list-panel">
+            <div class="section-heading"><h2 id="list-title">内容列表</h2><button id="new-item" class="button secondary" type="button">新增</button></div>
+            <div id="item-list" class="item-list"></div>
+          </section>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

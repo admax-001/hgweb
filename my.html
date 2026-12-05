@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的页面 · 花生</title>
-<link rel="stylesheet" href="style.css?v=20261205f">
+<link rel="stylesheet" href="style.css?v=20261205h">
 </head>
 <body>
 <header class="topbar"></header>
@@ -30,9 +30,17 @@
     </div>
     <p class="stats-note">布局和语言设置可通过页面右下方的悬浮按钮调整，仅保存在当前浏览器中。</p>
   </section>
+  <section class="panel">
+    <div class="panel-head"><div><span class="section-label">DIRECTORY</span><h2>站点链接与视频目录</h2></div></div>
+    <div class="my-info-grid">
+      <article><span>站点链接</span><div id="managed-links" class="managed-list">正在加载…</div></article>
+      <article><span>本地视频目录</span><div id="managed-videos" class="managed-list">正在加载…</div></article>
+    </div>
+    <p id="managed-content-status" class="stats-note" role="status"></p>
+  </section>
 </main>
 <footer>花生</footer>
-<script src="app.js?v=20261205f"></script>
+<script src="app.js?v=20261205h"></script>
 <script>
 const siteAddress = document.querySelector('#site-address');
 siteAddress.textContent = location.origin;
@@ -44,10 +52,56 @@ function updatePreferences() {
   document.querySelector('#language-preference').textContent = english ? '英文' : '中文';
 }
 
+function renderManagedItems(container, items, kind) {
+  container.replaceChildren();
+  if (!items.length) {
+    container.textContent = '暂无公开内容';
+    return;
+  }
+  items.forEach((item) => {
+    const entry = document.createElement('div');
+    entry.className = 'managed-entry';
+    const link = document.createElement('a');
+    link.href = kind === 'links' ? item.url : item.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = item.title;
+    entry.append(link);
+    if (item.description) {
+      const description = document.createElement('small');
+      description.textContent = item.description;
+      entry.append(description);
+    }
+    if (kind === 'videos' && Array.isArray(item.tags) && item.tags.length) {
+      const tags = document.createElement('small');
+      tags.textContent = item.tags.join(' · ');
+      entry.append(tags);
+    }
+    container.append(entry);
+  });
+}
+
+async function loadManagedContent() {
+  const status = document.querySelector('#managed-content-status');
+  try {
+    const response = await fetch(WORKER + '/api/site/directory', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Worker returned HTTP ${response.status}`);
+    const directory = await response.json();
+    renderManagedItems(document.querySelector('#managed-links'), directory.links || [], 'links');
+    renderManagedItems(document.querySelector('#managed-videos'), directory.videos || [], 'videos');
+  } catch (error) {
+    console.error('Could not load site directory', error);
+    document.querySelector('#managed-links').textContent = '站点目录暂时不可用';
+    document.querySelector('#managed-videos').textContent = '站点目录暂时不可用';
+    status.textContent = '请稍后刷新重试；目录数据由 Worker 管理。';
+  }
+}
+
 window.addEventListener('hg-layout-change', updatePreferences);
 window.addEventListener('hg-language-change', updatePreferences);
 document.addEventListener('DOMContentLoaded', updatePreferences);
 updatePreferences();
+loadManagedContent();
 </script>
 </body>
 </html>

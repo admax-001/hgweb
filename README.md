@@ -18,10 +18,10 @@
 | `chigua.html` | 花生吃瓜 + 密码访问 + 当前浏览器本地访问统计（不代表全站访客数据） |
 | `api.html` | 接口列表（每行可点击直接测试） |
 
-新版首页、排行榜、专题与吃瓜列表每页显示 **8 条**，页码紧跟列表；布局切换按钮可在新版与旧版列表布局间切换。旧版保留每批 50 条和滚动加载。顶部导航包含侧边栏开关、点击展开的搜索、博客和未接入登录的个人中心占位面板。
+新版首页、排行榜、专题与吃瓜列表每页显示 **8 条**，页码紧跟列表；布局切换按钮可在新版与旧版列表布局间切换。旧版保留每批 50 条和滚动加载。顶部导航包含侧边栏开关、点击展开的搜索、博客和站点目录页面。
 吃瓜和博客跳转页使用浏览器端密码提示。源码不再包含明文密码，改为带盐 PBKDF2 摘要校验；但静态前端校验仍可被绕过，不能当作安全认证；需要真实保护时应使用 Cloudflare Access 等服务端访问控制。
 
-首页轮播复用首页的最新作品响应，最多 8 部，支持左右滑动，不额外请求分类接口。公告文字在 `app.js` 的 `SITE_ANNOUNCEMENTS` 数组中编辑，详情进入站内公告页。卡片在接口提供作者、题材或状态字段时显示标签。博客入口指向 `https://huangguoai.io/blog/`。
+首页轮播复用首页的最新作品响应，最多 8 部，支持左右滑动，不额外请求分类接口。公告优先从 Worker 管理后台读取，详情进入站内公告页；后台不可用时使用 `app.js` 中的内置公告。标签页聚合源站标签与后台自定义标签。卡片在接口提供作者、题材或状态字段时显示标签。博客入口指向 `https://huangguoai.io/blog/`。
 
 ## 地址
 
@@ -122,6 +122,50 @@ python -m http.server 8080
 ```bash
 npx wrangler deploy
 ```
+
+### Worker 管理后台（D1）
+
+管理后台部署在 Worker 的 `/admin/`，不改动现有视频 API 路由。公告、标签、站点链接和视频目录保存在 D1；视频目录仅保存你录入的公开视频 URL/清单 URL，不会上传或修改源站视频。请求统计只代表经过该 Worker 的 API 请求，不代表 Pages 访问量或独立访客。
+
+1. 在 Cloudflare 创建数据库，并把命令输出的数据库 ID 填入 `wrangler.toml` 的 `database_id`：
+
+   ```bash
+   npx wrangler d1 create hgweb-admin
+   ```
+
+2. 先应用迁移并首次部署 Worker：
+
+   ```bash
+   npx wrangler d1 migrations apply hgweb-admin --remote
+   npx wrangler deploy
+   ```
+
+3. 运行两次随机生成命令，为两个 Worker Secret 分别提供不同值。两者都至少 32 字节；不要提交到仓库：
+
+   ```bash
+   openssl rand -hex 32
+   npx wrangler secret put ADMIN_SESSION_SECRET
+   openssl rand -hex 32
+   npx wrangler secret put ADMIN_BOOTSTRAP_TOKEN
+   npx wrangler deploy
+   ```
+
+   每个 `secret put` 提示时粘贴紧邻其前一次生成的值。`ADMIN_BOOTSTRAP_TOKEN` 用于一次性初始化管理员；成功初始化后可删除它。
+
+4. 使用 Worker 的 HTTPS 域名初始化管理员。将命令中的占位符替换为实际值；请求的 `Origin` 必须与 URL 的协议和域名完全相同。请求成功后立即删除一次性初始化 Secret：
+
+   ```bash
+   curl --fail-with-body "https://<worker-domain>/api/admin/auth/bootstrap" \
+     -H "Origin: https://<worker-domain>" \
+     -H "Authorization: Bearer <ADMIN_BOOTSTRAP_TOKEN>" \
+     -H "Content-Type: application/json" \
+     --data '{"username":"<admin-username>","password":"<strong-password-at-least-12-characters>"}'
+   npx wrangler secret delete ADMIN_BOOTSTRAP_TOKEN
+   ```
+
+   管理入口：`https://<worker-domain>/admin/`。登录使用上一步创建的管理员账号。数据库只保存 PBKDF2 密码摘要和会话令牌摘要；会话使用 `HttpOnly; Secure; SameSite=Strict` Cookie。
+
+本地开发时使用 `npx wrangler d1 migrations apply hgweb-admin --local`，并在被 `.gitignore` 忽略的 `.dev.vars` 中设置两个本地随机 Secret。D1 绑定或迁移未配置时，后台会明确返回配置错误，不会伪装成初始化成功。
 
 站点内容来自第三方公开站点，使用者需自行遵守当地法律法规与版权规则。
 ## 2026-11-11 重大更新：源站迁移 + 加密接口

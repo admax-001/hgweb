@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>公告 · 花生</title>
-<link rel="stylesheet" href="style.css?v=20261205f">
+<link rel="stylesheet" href="style.css?v=20261205h">
 </head>
 <body>
 <header class="topbar"></header>
@@ -18,17 +18,30 @@
   </article>
 </main>
 <footer>花生</footer>
-<script src="app.js?v=20261205f"></script>
+<script src="app.js?v=20261205h"></script>
 <script>
-const notice = SITE_ANNOUNCEMENTS[Number(new URLSearchParams(location.search).get('id')) || 0];
-if (notice) {
-  document.title = notice.title + ' · 公告';
-  document.querySelector('#notice-title').textContent = notice.title;
-  document.querySelector('#notice-date').textContent = notice.date;
-  document.querySelector('#notice-text').textContent = notice.text;
-} else {
-  document.querySelector('.notice-card').textContent = '未找到该公告。';
+async function loadNotice() {
+  const noticeId = new URLSearchParams(location.search).get('id') || '0';
+  let notices = SITE_ANNOUNCEMENTS;
+  try {
+    const response = await fetch(WORKER + '/api/site/announcements', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Announcement API returned HTTP ' + response.status);
+    const payload = await response.json();
+    if (Array.isArray(payload.items) && payload.items.length) notices = payload.items;
+  } catch (error) {
+    console.warn('Using built-in announcement fallback', error);
+  }
+  const notice = notices.find((item, index) => String(item.id ?? index) === noticeId);
+  if (notice) {
+    document.title = notice.title + ' · 公告';
+    document.querySelector('#notice-title').textContent = notice.title;
+    document.querySelector('#notice-date').textContent = notice.updated_at || notice.date || '';
+    document.querySelector('#notice-text').textContent = notice.body || notice.text;
+  } else {
+    document.querySelector('.notice-card').textContent = '未找到该公告。';
+  }
 }
+loadNotice();
 </script>
 </body>
 </html>

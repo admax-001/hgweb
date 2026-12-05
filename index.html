@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>全部剧集 · 花生</title>
-<link rel="stylesheet" href="style.css?v=20261205f">
+<link rel="stylesheet" href="style.css?v=20261205h">
 </head>
 <body>
 <header class="topbar"></header>
@@ -47,7 +47,7 @@
 
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
-<script src="app.js?v=20261205f"></script>
+<script src="app.js?v=20261205h"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const STATE = { cat: 'ai-duanju', sort: 'latest', page: 0, pages: 1, total: 0, loading: false, searching: false, query: '' };
@@ -83,11 +83,19 @@ function renderCarouselItem() {
   hydrateCovers($('#carousel-content'));
 }
 
-function renderAnnouncement() {
-  const item = SITE_ANNOUNCEMENTS[0];
+async function renderAnnouncement() {
+  let item = SITE_ANNOUNCEMENTS[0];
+  try {
+    const response = await fetch(WORKER + '/api/site/announcements', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Announcement API returned HTTP ' + response.status);
+    const payload = await response.json();
+    if (Array.isArray(payload.items) && payload.items.length) item = payload.items[0];
+  } catch (error) {
+    console.warn('Using built-in announcement fallback', error);
+  }
   if (!item) return;
-  $('#announcement-content').textContent = item.text;
-  $('#announcement-link').href = 'notice.html?id=0';
+  $('#announcement-content').textContent = item.body || item.text;
+  $('#announcement-link').href = 'notice.html?id=' + encodeURIComponent(item.id || '0');
   $('#announcement').hidden = false;
 }
 

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>标签 · 花生</title>
+<link rel="stylesheet" href="style.css?v=20261205h">
+</head>
+<body>
+<header class="topbar"></header>
+<main class="tags-page">
+  <section class="hero compact">
+    <div class="eyebrow">TAGS · DISCOVER</div>
+    <h1>全部标签</h1>
+    <p>浏览源站提供的全部标签，点击标签查看相关作品。</p>
+  </section>
+  <section class="panel">
+    <div id="tag-status" class="status" role="status">正在加载标签…</div>
+    <div id="tag-groups" class="tag-groups"></div>
+  </section>
+</main>
+<footer>花生</footer>
+<script src="app.js?v=20261205h"></script>
+<script>
+const statusElement = document.querySelector('#tag-status');
+const groupsElement = document.querySelector('#tag-groups');
+
+function renderTagGroups(categories) {
+  const seen = new Set();
+  const groups = (categories || []).map((category) => {
+    const tags = (category.tags || []).filter((tag) => {
+      const name = String(tag.name || '').trim();
+      const key = name.toLocaleLowerCase();
+      if (!name || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return { name: String(category.name || '其他标签'), tags };
+  }).filter((group) => group.tags.length);
+
+  if (!groups.length) {
+    statusElement.textContent = '暂无标签';
+    return;
+  }
+  statusElement.textContent = `共 ${seen.size} 个标签`;
+  groupsElement.innerHTML = groups.map((group) => `
+    <section class="tag-group">
+      <h2>${esc(group.name)} <span>${group.tags.length}</span></h2>
+      <div class="tag-buttons">${group.tags.map((tag) => `<a class="tag-button" href="index.html?q=${encodeURIComponent(tag.query || tag.name)}">${esc(tag.name)}</a>`).join('')}</div>
+    </section>
+  `).join('');
+}
+
+async function loadTags() {
+  const [sourceResult, customResult] = await Promise.allSettled([
+    fetch(SITE + '/api/tags', { headers: { Accept: 'application/json' } }).then(async (response) => {
+      if (!response.ok) throw new Error('Tag API returned HTTP ' + response.status);
+      return response.json();
+    }),
+    fetch(WORKER + '/api/site/tags', { headers: { Accept: 'application/json' } }).then(async (response) => {
+      if (!response.ok) throw new Error('Custom tag API returned HTTP ' + response.status);
+      return response.json();
+    })
+  ]);
+  const categories = [];
+  if (sourceResult.status === 'fulfilled') {
+    const sourceCategories = sourceResult.value && sourceResult.value.data && sourceResult.value.data.categories;
+    if (Array.isArray(sourceCategories)) categories.push(...sourceCategories);
+    else console.warn('Tag API returned an invalid response');
+  } else console.warn('Could not load source tag list', sourceResult.reason);
+  if (customResult.status === 'fulfilled' && Array.isArray(customResult.value.items)) {
+    const customGroups = new Map();
+    customResult.value.items.forEach((item) => {
+      const group = item.category || '本站标签';
+      if (!customGroups.has(group)) customGroups.set(group, []);
+      customGroups.get(group).push({ name: item.name, query: item.query });
+    });
+    customGroups.forEach((tags, name) => categories.push({ name, tags }));
+  } else if (customResult.status === 'rejected') {
+    console.warn('Could not load custom tag list', customResult.reason);
+  }
+  if (!categories.length) {
+    statusElement.textContent = '标签加载失败，请稍后重试。';
+    return;
+  }
+  renderTagGroups(categories);
+}
+
+loadTags();
+</script>
+</body>
+</html>

@@ -1,3 +1,5 @@
+import { handleAdminRequest, handleSiteData, recordWorkerApiRequest } from './admin.js';
+
 // 花生短剧解析 Worker（Cloudflare Workers 免费档）
 // 数据来源：https://huangguoai.com
 // 适配参考：jinshengchan/huangguo-fongmi、cluntop/tvbox(huangguo.py / huangguo2.py)
@@ -653,15 +655,33 @@ async function play(page, ep) {
   return { id, ep: epNum, stream, declared, title, source, probe, incomplete };
 }
 
-async function handle(request) {
-  if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
+async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const origin = url.origin;
   try {
+    if (url.pathname === '/admin') {
+      if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+      return Response.redirect(origin + '/admin/', 302);
+    }
+    if (url.pathname.startsWith('/admin/')) {
+      if (!env.ASSETS) return new Response('Admin assets are not configured', { status: 503 });
+      if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405 });
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set('cache-control', 'no-store');
+      headers.set('x-content-type-options', 'nosniff');
+      headers.set('x-frame-options', 'DENY');
+      headers.set('referrer-policy', 'same-origin');
+      headers.set('content-security-policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+    }
+    if (url.pathname === '/api/admin' || url.pathname.startsWith('/api/admin/')) return await handleAdminRequest(request, env, url);
+    if (url.pathname.startsWith('/api/site/')) return await handleSiteData(request, env, url);
+    if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (url.pathname === '/hls.js') return hlsLib();
     if (url.pathname === '/media') return media(url.searchParams.get('url'));
     if (url.pathname === '/raw') return proxyRaw(url.searchParams.get('url'), origin);
-    if (url.pathname.indexOf('/api') !== 0) {
+    if (!url.pathname.startsWith('/api/')) {
       return new Response('Peanut Parser API', { headers: { ...CORS, 'content-type': 'text/plain;charset=utf-8' } });
     }
 
@@ -723,4 +743,14 @@ async function handle(request) {
   }
 }
 
-addEventListener('fetch', (event) => event.respondWith(handle(event.request)));
+export default {
+  fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (request.method !== 'OPTIONS' && url.pathname.startsWith('/api/') && url.pathname !== '/api/admin' && !url.pathname.startsWith('/api/admin/')) {
+      ctx.waitUntil(recordWorkerApiRequest(env, url.pathname).catch((error) => {
+        console.error('Could not record Worker API request stats', error);
+      }));
+    }
+    return handle(request, env, ctx);
+  }
+};
