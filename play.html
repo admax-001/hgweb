@@ -3,21 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>播放 · 花生解析</title>
-<link rel="stylesheet" href="style.css?v=20261205e">
-<link rel="stylesheet" href="play.css?v=20261205e">
+<title>播放 · 花生</title>
+<link rel="stylesheet" href="style.css?v=20261205f">
+<link rel="stylesheet" href="play.css?v=20261205f">
 </head>
 <body class="play-body">
-<header class="topbar">
-  <div class="brand"><a class="mark" href="index.html">花</a><div><a class="home-link" href="index.html"><strong>花生解析</strong></a><small>播放页</small></div></div>
-  <nav class="top-nav">
-    <a href="index.html">全部剧集</a>
-    <a href="ranks.html">排行榜</a>
-    <a href="topics.html">专辑专题</a>
-    <a href="chigua.html">花生吃瓜</a>
-    <a href="api.html">接口</a>
-  </nav>
-</header>
+<header class="topbar"></header>
 
 <main class="play-main">
   <section class="player-wrap">
@@ -75,7 +66,7 @@
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
 <script src="https://b9.wyzshy.dpdns.org/hls.js"></script>
-<script src="app.js?v=20261205e"></script>
+<script src="app.js?v=20261205f"></script>
 <script>
 const $=s=>document.querySelector(s);
 let hlsPlayer=null;
@@ -263,7 +254,7 @@ async function init(){
     DATA.list=x;
     DATA.episodes=x.episodes||[];
     const isPost=DATA.id.startsWith('post_')||DATA.id.startsWith('archives_');
-    document.title=isPost?x.vod_name+' · 花生吃瓜':x.vod_name+' · 第'+ep+'集 · 花生解析';
+    document.title=isPost?x.vod_name+' · 花生吃瓜':x.vod_name+' · 第'+ep+'集 · 花生';
     $('#title').textContent=x.vod_name;
     $('#player-title').textContent=isPost?x.vod_name:x.vod_name+' · 第'+ep+'集';
     $('#desc').textContent=x.vod_desc||'暂无简介';

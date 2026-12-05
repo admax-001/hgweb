@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>博客访问验证 · 花生解析</title>
-<link rel="stylesheet" href="style.css?v=20261205e">
+<title>博客 · 花生</title>
+<link rel="stylesheet" href="style.css?v=20261205f">
 </head>
 <body>
 <header class="topbar"></header>
-<main class="page-gate">
+<main class="page-gate" id="page-gate">
   <form class="page-gate-card" id="blog-gate-form">
     <span class="section-label">PASSWORD REQUIRED</span>
     <h1>博客访问验证</h1>
-    <p>请输入访问密码以打开博客。</p>
+    <p>请输入访问密码以继续。</p>
     <label for="blog-gate-password">访问密码</label>
     <input id="blog-gate-password" type="password" inputmode="numeric" autocomplete="current-password" required>
     <button type="submit">验证并继续</button>
@@ -20,8 +20,27 @@
     <a class="back-link" href="index.html">返回首页</a>
   </form>
 </main>
-<footer>博客由外部站点提供。</footer>
-<script src="app.js?v=20261205e"></script>
+<main class="link-viewer page-gate" id="link-viewer" hidden>
+  <section class="link-viewer-panel">
+    <span class="section-label">LINK VIEWER</span>
+    <h1>博客链接展示</h1>
+    <p>输入网页、API 或媒体链接，在当前页面查看可嵌入的内容。</p>
+    <form class="link-viewer-form" id="link-viewer-form">
+      <label for="link-url">链接地址</label>
+      <div class="link-input-row">
+        <input id="link-url" type="url" inputmode="url" placeholder="https://example.com/api 或媒体链接" autocomplete="url" required>
+        <button type="submit">展示</button>
+      </div>
+      <div class="gate-error" id="link-viewer-error" role="alert" aria-live="polite"></div>
+    </form>
+    <div class="link-viewer-status" id="link-viewer-status" aria-live="polite">输入一个链接开始展示。</div>
+    <div class="link-viewer-content" id="link-viewer-content"></div>
+    <a class="link-open-original" id="link-open-original" target="_blank" rel="noopener noreferrer" hidden>在新标签页打开原链接 ↗</a>
+  </section>
+</main>
+<footer>花生</footer>
+<script src="https://b9.wyzshy.dpdns.org/hls.js"></script>
+<script src="app.js?v=20261205f"></script>
 <script>
 document.querySelector('#blog-gate-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -33,11 +52,155 @@ document.querySelector('#blog-gate-form').addEventListener('submit', async (even
       return;
     }
     error.textContent = '';
-    location.assign(BLOG_URL);
+    document.querySelector('#page-gate').hidden = true;
+    document.querySelector('#link-viewer').hidden = false;
+    document.querySelector('#link-url').focus();
   } catch (reason) {
     console.error('博客密码验证失败', reason);
     error.textContent = '无法验证密码，请使用最新版浏览器重试。';
   }
+});
+
+const linkForm = document.querySelector('#link-viewer-form');
+const linkInput = document.querySelector('#link-url');
+const linkError = document.querySelector('#link-viewer-error');
+const linkStatus = document.querySelector('#link-viewer-status');
+const linkContent = document.querySelector('#link-viewer-content');
+const openOriginal = document.querySelector('#link-open-original');
+let activeHls = null;
+let requestController = null;
+
+function showFrame(url) {
+  const frame = document.createElement('iframe');
+  frame.title = '链接内容';
+  frame.loading = 'lazy';
+  frame.referrerPolicy = 'no-referrer';
+  frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
+  frame.src = url.href;
+  linkContent.replaceChildren(frame);
+  linkStatus.textContent = '如果目标网站禁止嵌入，请使用下方的原链接打开按钮。';
+}
+
+function showPlainText(text, isJson) {
+  const pre = document.createElement('pre');
+  pre.className = 'link-viewer-text';
+  let output = text;
+  if (isJson) {
+    try { output = JSON.stringify(JSON.parse(text), null, 2); }
+    catch (error) { console.warn('API response was not valid JSON', error); }
+  }
+  pre.textContent = output.length > 1048576 ? output.slice(0, 1048576) + '\n…内容已截断（超过 1 MiB）' : output;
+  linkContent.replaceChildren(pre);
+}
+
+async function readResponseText(response, maxBytes) {
+  if (!response.body) {
+    const text = await response.text();
+    return { text: text.slice(0, maxBytes), truncated: text.length > maxBytes };
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  let truncated = false;
+  while (size < maxBytes) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const remaining = maxBytes - size;
+    const chunk = value.subarray(0, remaining);
+    chunks.push(chunk);
+    size += chunk.length;
+    if (chunk.length < value.length || size === maxBytes) {
+      truncated = true;
+      await reader.cancel();
+      break;
+    }
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  chunks.forEach((chunk) => { bytes.set(chunk, offset); offset += chunk.length; });
+  return { text: new TextDecoder().decode(bytes), truncated };
+}
+
+linkForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  linkError.textContent = '';
+  if (activeHls) { activeHls.destroy(); activeHls = null; }
+  if (requestController) requestController.abort();
+  openOriginal.hidden = true;
+  openOriginal.removeAttribute('href');
+  linkContent.replaceChildren();
+
+  let url;
+  try {
+    url = new URL(linkInput.value.trim());
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Unsupported URL');
+  } catch (error) {
+    linkError.textContent = '请输入有效的 http 或 https 链接。';
+    return;
+  }
+  openOriginal.href = url.href;
+  openOriginal.hidden = false;
+
+  const path = url.pathname.toLowerCase();
+  const extension = path.split('.').pop();
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'bmp'].includes(extension)) {
+    const image = document.createElement('img');
+    image.className = 'link-viewer-image';
+    image.alt = '链接图片';
+    image.referrerPolicy = 'no-referrer';
+    image.src = url.href;
+    image.onerror = () => { linkStatus.textContent = '图片加载失败；请检查链接或在新标签页打开。'; };
+    linkContent.replaceChildren(image);
+    linkStatus.textContent = '图片链接';
+    return;
+  }
+  if (['mp4', 'webm', 'ogv', 'mov', 'm3u8'].includes(extension)) {
+    const video = document.createElement('video');
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    linkContent.replaceChildren(video);
+    linkStatus.textContent = extension === 'm3u8' ? 'HLS 视频' : '视频链接';
+    if (extension === 'm3u8' && window.Hls && Hls.isSupported()) {
+      activeHls = new Hls();
+      activeHls.loadSource(url.href);
+      activeHls.attachMedia(video);
+      activeHls.on(Hls.Events.ERROR, (eventName, data) => {
+        if (data.fatal) linkStatus.textContent = 'HLS 播放失败，可能是片源或跨域策略限制。';
+      });
+    } else {
+      video.src = url.href;
+      if (extension === 'm3u8' && !video.canPlayType('application/vnd.apple.mpegurl')) {
+        linkStatus.textContent = '当前浏览器不支持 HLS 播放；可尝试在新标签页打开。';
+      }
+    }
+    return;
+  }
+  if (['mp3', 'wav', 'ogg', 'oga', 'm4a', 'aac', 'flac'].includes(extension)) {
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'metadata';
+    audio.src = url.href;
+    linkContent.replaceChildren(audio);
+    linkStatus.textContent = '音频链接';
+    return;
+  }
+  if (url.pathname.includes('/api/') || /(?:\.json|\/api)$/i.test(url.pathname) || url.searchParams.has('format') && url.searchParams.get('format') === 'json') {
+    linkStatus.textContent = '正在读取 API 响应…';
+    requestController = new AbortController();
+    try {
+      const response = await fetch(url.href, { method: 'GET', mode: 'cors', credentials: 'omit', signal: requestController.signal });
+      const { text, truncated } = await readResponseText(response, 1048576);
+      showPlainText(text, /json/i.test(response.headers.get('content-type') || '') || /^\s*[\[{]/.test(text));
+      linkStatus.textContent = (response.ok ? 'API 响应' : 'API 请求失败：HTTP ' + response.status) + (truncated ? '（内容已截断）' : '');
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      console.warn('API response could not be fetched in-page', error);
+      showFrame(url);
+    }
+    return;
+  }
+  showFrame(url);
 });
 </script>
 </body>

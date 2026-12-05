@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的页面 · 花生</title>
+<link rel="stylesheet" href="style.css?v=20261205f">
+</head>
+<body>
+<header class="topbar"></header>
+<main class="my-page">
+  <section class="hero compact">
+    <div class="eyebrow">MY PAGE</div>
+    <h1>我的页面</h1>
+    <p>本页面展示站点信息和保存在当前浏览器中的界面偏好。本站暂未开放账号登录。</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><span class="section-label">SITE</span><h2>站点信息</h2></div></div>
+    <div class="my-info-grid">
+      <article><span>站点名称</span><strong>花生</strong></article>
+      <article><span>站点地址</span><strong id="site-address"></strong></article>
+      <article class="my-info-about"><span>站点说明</span><strong>本页面提供剧集、专题、排行榜与链接展示工具。</strong></article>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><span class="section-label">PREFERENCES</span><h2>浏览器偏好</h2></div></div>
+    <div class="my-preferences">
+      <article><span>当前布局</span><strong id="layout-preference">新版</strong><button class="layout-toggle" id="my-layout-toggle" type="button">切换旧版</button></article>
+      <article><span>当前语言</span><strong id="language-preference">中文</strong><button class="language-toggle" id="my-language-toggle" type="button">English</button></article>
+    </div>
+    <p class="stats-note">布局和语言设置仅保存在当前浏览器中。</p>
+  </section>
+</main>
+<footer>花生</footer>
+<script src="app.js?v=20261205f"></script>
+<script>
+const siteAddress = document.querySelector('#site-address');
+siteAddress.textContent = location.origin;
+
+function updatePreferences() {
+  const legacy = isLegacyLayout();
+  document.querySelector('#layout-preference').textContent = legacy ? '旧版' : '新版';
+  document.querySelector('#my-layout-toggle').textContent = legacy ? '切换新版' : '切换旧版';
+  const english = document.documentElement.lang === 'en';
+  document.querySelector('#language-preference').textContent = english ? '英文' : '中文';
+  document.querySelector('#my-language-toggle').textContent = english ? '中文' : 'English';
+}
+
+document.querySelector('#my-layout-toggle').addEventListener('click', () => {
+  const legacy = !isLegacyLayout();
+  try {
+    localStorage.setItem(LAYOUT_KEY, legacy ? 'legacy' : 'new');
+  } catch (error) {
+    console.warn('Could not save layout preference', error);
+  }
+  document.body.classList.toggle('legacy-layout', legacy);
+  window.dispatchEvent(new Event('hg-layout-change'));
+  updatePreferences();
+});
+document.querySelector('#my-language-toggle').addEventListener('click', () => {
+  setLanguage(document.documentElement.lang === 'en' ? 'zh' : 'en');
+  updatePreferences();
+});
+window.addEventListener('hg-layout-change', updatePreferences);
+window.addEventListener('storage', updatePreferences);
+document.addEventListener('DOMContentLoaded', updatePreferences);
+updatePreferences();
+</script>
+</body>
+</html>

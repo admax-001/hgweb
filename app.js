@@ -1,4 +1,4 @@
-// 花生解析站 · 共享脚本
+// 花生站 · 共享脚本
 //
 // 架构改为浏览器直连源站，Worker 只做封面解密兜底。
 //
@@ -11,28 +11,54 @@ const SITE = 'https://huangguoai.io';
 const WORKER = 'https://b9.wyzshy.dpdns.org';
 const PAGE_SIZE = 8;
 const LEGACY_PAGE_SIZE = 50;
-const BLOG_URL = 'https://huangguoai.io/blog/';
 const BLOG_GATE_URL = 'blog-gate.html';
 const PAGE_PASSWORD_SALT = '714a5c40621446e70433b26dd9f5ece8';
 const PAGE_PASSWORD_HASH = 'ef6c60e366e87e02a66fa8d12ccba1edc42c894940cc3fba1cc231eb45efe607';
 const LAYOUT_KEY = 'hg-layout-mode';
 const SITE_ANNOUNCEMENTS = [
-  { title: '花生解析新版页面已上线', text: '花生解析新版页面已上线，最新作品持续更新。', date: '2026-12-05' }
+  { title: '花生新版页面已上线', text: '花生新版页面已上线，最新作品持续更新。', date: '2026-12-05' }
 ];
 const ENGLISH_UI = {
   '全部剧集': 'All Episodes', '排行榜': 'Rankings', '专辑专题': 'Topics', '花生吃瓜': 'Peanut Stories',
-  '接口': 'API', '博客': 'Blog', '花生解析': 'Peanut Parser', '短剧 · 专题 · 排行': 'Drama · Topics · Rankings',
-  '个人中心': 'Profile', '账号功能暂未开放': 'Account features are not available yet',
-  '全部剧集 · 花生解析': 'All Episodes · Peanut Parser',
-  '排行榜 · 花生解析': 'Rankings · Peanut Parser',
-  '专辑专题 · 花生解析': 'Topics · Peanut Parser',
-  '播放 · 花生解析': 'Player · Peanut Parser',
-  '花生吃瓜 · 花生解析': 'Peanut Stories · Peanut Parser',
+  '接口': 'API', '博客': 'Blog', '我的页面': 'My Page', '花生': 'Peanut',
+  '个人中心': 'Profile', '我的页面介绍': 'Your personal page. No account login is available on this site.',
+  '站点名称': 'Site Name', '站点地址': 'Site Address', '站点说明': 'About This Site',
+  '浏览器偏好': 'Browser Preferences', '当前布局': 'Current Layout', '当前语言': 'Current Language',
+  '新版': 'New', '旧版': 'Classic', '中文': 'Chinese', '英文': 'English',
+  '花生 · 短剧与专题': 'Peanut · Dramas and Topics',
+  '本页面提供剧集、专题、排行榜与链接展示工具。': 'Browse dramas, topics, rankings, and use the link viewer.',
+  '我的页面 · 花生': 'My Page · Peanut',
+  '本页面展示站点信息和保存在当前浏览器中的界面偏好。本站暂未开放账号登录。': 'This page shows site information and preferences saved in this browser. Site accounts are not available.',
+  '布局和语言设置仅保存在当前浏览器中。': 'Layout and language preferences are saved in this browser only.',
+  '博客 · 花生': 'Blog · Peanut',
+  '链接展示': 'Link Viewer',
+  '博客链接展示': 'Blog Link Viewer',
+  '输入网页、API 或媒体链接，在当前页面查看可嵌入的内容。': 'Enter a webpage, API, or media link to view embeddable content here.',
+  '链接地址': 'URL', '展示': 'Display',
+  'https://example.com/api 或媒体链接': 'https://example.com/api or media link',
+  '输入一个链接开始展示。': 'Enter a URL to display it here.',
+  '请输入有效的 http 或 https 链接。': 'Enter a valid HTTP or HTTPS URL.',
+  '如果目标网站禁止嵌入，请使用下方的原链接打开按钮。': 'If the site blocks embedding, open the original link below.',
+  '在新标签页打开原链接 ↗': 'Open original link in a new tab ↗',
+  '图片链接': 'Image link', '视频链接': 'Video link', '音频链接': 'Audio link', 'HLS 视频': 'HLS video',
+  '当前浏览器不支持 HLS 播放；可尝试在新标签页打开。': 'This browser cannot play HLS; try opening the link in a new tab.',
+  'HLS 播放失败，可能是片源或跨域策略限制。': 'HLS playback failed; the media source or cross-origin policy may be blocking it.',
+  '图片加载失败；请检查链接或在新标签页打开。': 'Image failed to load; check the URL or open it in a new tab.',
+  '正在读取 API 响应…': 'Reading API response…', 'API 响应': 'API response',
+  'API 请求失败': 'API request failed',
+  '博客访问验证': 'Blog Access', '请输入访问密码以继续。': 'Enter the access password to continue.',
+  '无法验证密码，请使用最新版浏览器重试。': 'Could not verify the password. Try a recent browser.',
+  '全部剧集 · 花生': 'All Episodes · Peanut',
+  '排行榜 · 花生': 'Rankings · Peanut',
+  '专辑专题 · 花生': 'Topics · Peanut',
+  '播放 · 花生': 'Player · Peanut',
+  '花生吃瓜 · 花生': 'Peanut Stories · Peanut',
   '切换新版': 'Switch to New Layout', '切换旧版': 'Switch to Old Layout',
   '展开搜索': 'Open Search', '收起搜索': 'Close Search', '指定页码': 'Page number',
   '上一页': 'Previous page', '下一页': 'Next page',
   '展开侧边栏': 'Open navigation', '关闭侧边栏': 'Close navigation',
-  '花生解析首页': 'Peanut Parser home', '搜索作品': 'Search titles', '提交搜索': 'Submit search',
+  '花生首页': 'Peanut home', '搜索作品': 'Search titles', '提交搜索': 'Submit search',
+  '当前页面': 'Current page',
   '搜索作品名称或标签': 'Search titles or tags', '搜索': 'Search', 'CATALOG · 花生精选': 'CATALOG · Peanut Picks',
   '分类': 'Category', '排序': 'Sort', '筛选器': 'Filters', '最近更新': 'Recently Updated',
   '最新更新': 'Recently Updated', '当前热播': 'Trending', '独家原创': 'Originals', '随机推荐': 'Random',
@@ -56,7 +82,6 @@ const ENGLISH_UI = {
   'RELATED · 相关推荐': 'RELATED · You May Like', '全部': 'All', '每页 8 部。': '8 per page.',
   '跳转': 'Go to', '请输入访问密码以继续。': 'Enter the access password to continue.',
   '密码错误，请重试。': 'Incorrect password. Try again.', '验证并进入': 'Verify and Enter',
-  '博客访问验证': 'Blog Access', '请输入访问密码以打开博客。': 'Enter the password to open the blog.',
   '验证并继续': 'Verify and Continue', '返回首页': 'Back to Home',
   '内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。': 'Content is from public sources for demonstration. Please follow local laws and copyright rules.',
   '没有更多历史作品': 'No more archived releases', '加载失败，请稍后重试。': 'Could not load. Please try again later.',
@@ -564,7 +589,7 @@ function setupSiteChrome() {
   const header = document.querySelector('.topbar');
   if (!header) return;
   const path = location.pathname;
-  const active = path.includes('ranks') ? 'ranks' : path.includes('topics') ? 'topics' : path.includes('chigua') ? 'chigua' : path.includes('api') ? 'api' : path.includes('blog') ? 'blog' : 'home';
+  const active = path.includes('my.html') ? 'my' : path.includes('ranks') ? 'ranks' : path.includes('topics') ? 'topics' : path.includes('chigua') ? 'chigua' : path.includes('api') ? 'api' : path.includes('blog') ? 'blog' : 'home';
   const links = [
     ['home', '全部剧集', 'index.html'],
     ['ranks', '排行榜', 'ranks.html'],
@@ -576,7 +601,7 @@ function setupSiteChrome() {
   header.className = 'site-header';
   header.innerHTML = `<div class="site-header-main">
     <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="false" aria-label="展开侧边栏"><span></span><span></span><span></span></button>
-    <a class="brand" href="index.html" aria-label="花生解析首页"><span class="mark">花</span><span><strong>花生解析</strong><small>短剧 · 专题 · 排行</small></span></a>
+    <a class="brand" href="index.html" aria-label="花生首页"><span class="mark">花</span><span><strong>花生</strong><small>短剧 · 专题 · 排行</small></span></a>
     <form class="global-search" id="global-search" hidden><input name="q" aria-label="搜索作品" placeholder="搜索作品名称或标签" autocomplete="off"><button type="submit" aria-label="提交搜索">⌕</button></form>
     <div class="header-actions">
       <button class="search-toggle" id="search-toggle" type="button" aria-expanded="false" aria-label="展开搜索">
@@ -585,12 +610,23 @@ function setupSiteChrome() {
       <button class="account-toggle" id="account-toggle" type="button" aria-expanded="false" aria-label="个人中心">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6"></path></svg>
       </button>
-      <div class="account-popover" id="account-popover" hidden><strong>个人中心</strong><span>账号功能暂未开放</span><button class="language-toggle" id="language-toggle" type="button">English</button><button class="layout-toggle" id="layout-toggle" type="button"></button></div>
+      <div class="account-popover" id="account-popover" hidden>
+        <strong>个人中心</strong><a href="chigua.html">花生吃瓜</a><a href="blog-gate.html">博客</a><a href="api.html">接口</a>
+        <button class="language-toggle" id="language-toggle" type="button">English</button><button class="layout-toggle" id="layout-toggle" type="button"></button>
+      </div>
     </div>
   </div>
-  <div class="secondary-nav-wrap">
-    <nav class="secondary-nav" id="secondary-nav" aria-label="主导航">${links.map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}">${label}</a>`).join('')}</nav>
-  </div>`;
+  `;
+  const bottomNav = document.createElement('nav');
+  bottomNav.className = 'bottom-nav';
+  bottomNav.setAttribute('aria-label', '主导航');
+  bottomNav.innerHTML = [
+    ['home', '全部剧集', 'index.html'],
+    ['topics', '专辑专题', 'topics.html'],
+    ['ranks', '排行榜', 'ranks.html'],
+    ['my', '我的页面', 'my.html']
+  ].map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}"${key === active ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  document.body.appendChild(bottomNav);
   const legacy = isLegacyLayout();
   document.body.classList.toggle('legacy-layout', legacy);
   const layoutToggle = document.querySelector('#layout-toggle');
@@ -619,14 +655,13 @@ function setupSiteChrome() {
       else if (bar._refresh) bar._refresh();
     });
   };
-  const nav = document.querySelector('#secondary-nav');
   const sidebarToggle = document.querySelector('#sidebar-toggle');
   const params = new URLSearchParams(location.search);
   const drawer = document.createElement('div');
   drawer.className = 'drawer-backdrop';
   drawer.hidden = true;
   drawer.innerHTML = `<aside class="site-drawer" role="dialog" aria-modal="true" aria-label="站点导航">
-    <div class="drawer-head"><a class="brand" href="index.html"><span class="mark">花</span><strong>花生解析</strong></a><button class="drawer-close" type="button" aria-label="关闭侧边栏">×</button></div>
+    <div class="drawer-head"><a class="brand" href="index.html"><span class="mark">花</span><strong>花生</strong></a><button class="drawer-close" type="button" aria-label="关闭侧边栏">×</button></div>
     <nav class="drawer-nav">${links.map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}">${label}</a>`).join('')}</nav>
   </aside>`;
   document.body.appendChild(drawer);
@@ -654,9 +689,6 @@ function setupSiteChrome() {
       sidebarToggle.focus();
     }
   });
-  nav.addEventListener('wheel', (event) => {
-    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) nav.scrollLeft += event.deltaY;
-  }, { passive: true });
   const searchForm = document.querySelector('#global-search');
   const searchButton = document.querySelector('#search-toggle');
   const searchInput = searchForm.querySelector('input');
