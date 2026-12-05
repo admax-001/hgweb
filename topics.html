@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>专辑专题 · 花生解析</title>
-<link rel="stylesheet" href="style.css?v=20261205a">
+<link rel="stylesheet" href="style.css?v=20261205b">
 </head>
 <body>
 <header class="topbar">
@@ -15,7 +15,7 @@
     <a class="active" href="topics.html">专辑专题</a>
     <a href="chigua.html">花生吃瓜</a>
     <a href="api.html">接口</a>
-    <a href="https://huangguoai.io/archives/1224/" target="_blank" rel="noreferrer">博客 ↗</a>
+    <a href="https://huangguoai.io/blog/" target="_blank" rel="noreferrer">博客 ↗</a>
   </nav>
 </header>
 
@@ -33,13 +33,13 @@
     </div>
     <div id="status" class="status">加载中…</div>
     <section id="grid" class="grid"></section>
-    <nav class="pagination-bar" id="load-more" aria-label="专题分页"></nav>
+    <nav class="pagination-bar" id="load-more" data-infinite-scroll aria-label="专题分页"></nav>
   </section>
 </main>
 
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
-<script src="app.js?v=20261205a"></script>
+<script src="app.js?v=20261205b"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const STATE = { slug: '', title: '', page: 0, pages: 1, total: 0, loading: false, topics: [] };
@@ -53,14 +53,14 @@ async function loadPage(page) {
     const next = Math.max(1, Number(page) || 1);
     let d;
     if (STATE.slug) {
-      d = await api('/topics?slug=' + encodeURIComponent(STATE.slug) + '&page=' + next + '&size=' + PAGE_SIZE);
+      d = await api('/topics?slug=' + encodeURIComponent(STATE.slug) + '&page=' + next + '&size=' + pageSize());
     } else {
       const all = STATE.topics;
-      d = { list: all.slice((next - 1) * PAGE_SIZE, next * PAGE_SIZE), page: next, pagecount: Math.max(1, Math.ceil(all.length / PAGE_SIZE)), total: all.length };
+      d = { list: all.slice((next - 1) * pageSize(), next * pageSize()), page: next, pagecount: Math.max(1, Math.ceil(all.length / pageSize())), total: all.length };
     }
     const list = d.list || [];
     STATE.page = d.page || next;
-    STATE.pages = Math.max(1, Number(d.pagecount || Math.ceil((d.total || list.length) / PAGE_SIZE)) || 1);
+    STATE.pages = Math.max(1, Number(d.pagecount || Math.ceil((d.total || list.length) / pageSize())) || 1);
     STATE.total = d.total || list.length;
     const append = isLegacyLayout() && next > 1;
     if (!append) grid.innerHTML = '';
@@ -82,7 +82,7 @@ async function init() {
     const d = await api('/topics');
     STATE.topics = d.list || [];
   } catch (e) { STATE.topics = []; }
-  STATE.pages = Math.max(1, Math.ceil(STATE.topics.length / PAGE_SIZE));
+  STATE.pages = Math.max(1, Math.ceil(STATE.topics.length / pageSize()));
   const items = [{ n: '全部专辑', v: '' }].concat(STATE.topics.map((t) => ({ n: t.vod_name, v: t.vod_id.replace('topic_', '') })));
   const urlSlug = new URLSearchParams(location.search).get('slug') || '';
   STATE.slug = urlSlug;

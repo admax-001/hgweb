@@ -10,8 +10,12 @@ const SITE = 'https://huangguoai.io';
 // Worker 只做兜底。留一个就够，额度是账号级的。
 const WORKER = 'https://b9.wyzshy.dpdns.org';
 const PAGE_SIZE = 8;
-const BLOG_URL = 'https://huangguoai.io/archives/1224/';
+const LEGACY_PAGE_SIZE = 50;
+const BLOG_URL = 'https://huangguoai.io/blog/';
 const LAYOUT_KEY = 'hg-layout-mode';
+const SITE_ANNOUNCEMENTS = [
+  { title: '花生解析新版页面已上线', text: '花生解析新版页面已上线，最新作品持续更新。', date: '2026-12-05' }
+];
 
 // 封面解密参数，与 Worker 里一致
 const IMG_KEY = 'f5d965df75336270';
@@ -35,25 +39,30 @@ function looksLikeImage(u) {
 async function decryptCover(url) {
   if (!looksLikeImage(url)) return '';
   if (coverCache.has(url)) return coverCache.get(url);
-  try {
-    const r = await fetch(url);
-    if (!r.ok) return '';
-    const buf = new Uint8Array(await r.arrayBuffer());
-    if (!buf.length || buf.length % 16) return '';
-    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(IMG_KEY), 'AES-CBC', false, ['decrypt']);
-    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: new TextEncoder().encode(IMG_IV) }, key, buf));
-    const pad = plain[plain.length - 1];
-    const body = (pad > 0 && pad <= 16 && plain.slice(-pad).every((x) => x === pad)) ? plain.slice(0, -pad) : plain;
-    let type = 'image/jpeg';
-    if (body[0] === 0x89 && body[1] === 0x50) type = 'image/png';
-    else if (body[0] === 0x52 && body[1] === 0x49) type = 'image/webp';
-    else if (body[0] === 0x47 && body[1] === 0x49) type = 'image/gif';
-    let bin = '';
-    for (let i = 0; i < body.length; i += 8192) bin += String.fromCharCode.apply(null, body.subarray(i, i + 8192));
-    const dataUrl = 'data:' + type + ';base64,' + btoa(bin);
-    coverCache.set(url, dataUrl);
-    return dataUrl;
-  } catch (e) { return ''; }
+  const pending = (async () => {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) return '';
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (!buf.length || buf.length % 16) return '';
+      const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(IMG_KEY), 'AES-CBC', false, ['decrypt']);
+      const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: new TextEncoder().encode(IMG_IV) }, key, buf));
+      const pad = plain[plain.length - 1];
+      const body = (pad > 0 && pad <= 16 && plain.slice(-pad).every((x) => x === pad)) ? plain.slice(0, -pad) : plain;
+      let type = 'image/jpeg';
+      if (body[0] === 0x89 && body[1] === 0x50) type = 'image/png';
+      else if (body[0] === 0x52 && body[1] === 0x49) type = 'image/webp';
+      else if (body[0] === 0x47 && body[1] === 0x49) type = 'image/gif';
+      let bin = '';
+      for (let i = 0; i < body.length; i += 8192) bin += String.fromCharCode.apply(null, body.subarray(i, i + 8192));
+      return 'data:' + type + ';base64,' + btoa(bin);
+    } catch (e) { return ''; }
+  })();
+  coverCache.set(url, pending);
+  const result = await pending;
+  if (result) coverCache.set(url, result);
+  else coverCache.delete(url);
+  return result;
 }
 
 // ===== 反爬签名 =====
@@ -288,7 +297,7 @@ function cardHtml(x) {
     x.vod_author,
     status
   ].filter(Boolean).slice(0, 4);
-  const tagHtml = tags.length
+  const tagHtml = !isLegacyLayout() && tags.length
     ? `<div class="card-tags">${tags.map((tag) => `<a class="tag-pill" href="index.html?q=${encodeURIComponent(tag)}">${esc(tag)}</a>`).join('')}</div>`
     : '';
   return `<article class="card" data-id="${esc(x.vod_id)}">`
@@ -394,6 +403,10 @@ function isLegacyLayout() {
   try { return localStorage.getItem(LAYOUT_KEY) === 'legacy'; } catch (e) { return false; }
 }
 
+function pageSize() {
+  return isLegacyLayout() ? LEGACY_PAGE_SIZE : PAGE_SIZE;
+}
+
 function setupSiteChrome() {
   const header = document.querySelector('.topbar');
   if (!header) return;
@@ -409,19 +422,21 @@ function setupSiteChrome() {
   ];
   header.className = 'site-header';
   header.innerHTML = `<div class="site-header-main">
+    <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-label="收起导航"><span></span><span></span><span></span></button>
     <a class="brand" href="index.html" aria-label="花生解析首页"><span class="mark">花</span><span><strong>花生解析</strong><small>短剧 · 专题 · 排行</small></span></a>
-    <form class="global-search" id="global-search"><input name="q" aria-label="搜索作品" placeholder="搜索作品名称或标签" autocomplete="off"><button type="submit" aria-label="搜索">⌕</button></form>
+    <form class="global-search" id="global-search" hidden><input name="q" aria-label="搜索作品" placeholder="搜索作品名称或标签" autocomplete="off"><button type="submit" aria-label="提交搜索">⌕</button></form>
     <div class="header-actions">
-      <button class="layout-toggle" id="layout-toggle" type="button"></button>
+      <button class="search-toggle" id="search-toggle" type="button" aria-expanded="false" aria-label="展开搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.5 15.5 4.2 4.2"></path></svg>
+      </button>
       <button class="account-toggle" id="account-toggle" type="button" aria-expanded="false" aria-label="个人中心">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6"></path></svg>
       </button>
-      <div class="account-popover" id="account-popover" hidden><strong>个人中心</strong><span>账号功能暂未开放</span></div>
+      <div class="account-popover" id="account-popover" hidden><strong>个人中心</strong><span>账号功能暂未开放</span><button class="layout-toggle" id="layout-toggle" type="button"></button></div>
     </div>
   </div>
   <div class="secondary-nav-wrap">
     <nav class="secondary-nav" id="secondary-nav" aria-label="主导航">${links.map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}"${key === 'blog' ? ' target="_blank" rel="noreferrer"' : ''}>${label}</a>`).join('')}</nav>
-    <button class="nav-collapse" id="nav-collapse" type="button" aria-expanded="true" aria-label="收起导航">^</button>
   </div>`;
   const legacy = isLegacyLayout();
   document.body.classList.toggle('legacy-layout', legacy);
@@ -437,36 +452,53 @@ function setupSiteChrome() {
     const old = document.body.classList.toggle('legacy-layout');
     try { localStorage.setItem(LAYOUT_KEY, old ? 'legacy' : 'new'); } catch (e) {}
     updateLayoutLabel();
+    window.dispatchEvent(new Event('hg-layout-change'));
+    const filterButton = document.querySelector('#filter-toggle');
+    const filters = document.querySelector('#catalog-filters');
+    const categoryTabs = document.querySelector('#cat-tabs');
+    if (filterButton && filters && categoryTabs) {
+      filterButton.setAttribute('aria-expanded', 'true');
+      filters.hidden = false;
+      categoryTabs.hidden = false;
+    }
     document.querySelectorAll('.pagination-bar').forEach((bar) => {
       if (bar._select) bar._select(1);
       else if (bar._refresh) bar._refresh();
     });
   };
   const nav = document.querySelector('#secondary-nav');
-  const collapse = document.querySelector('#nav-collapse');
+  const sidebarToggle = document.querySelector('#sidebar-toggle');
+  const params = new URLSearchParams(location.search);
   let collapsed = false;
   try { collapsed = sessionStorage.getItem('hg-nav-collapsed') === '1'; } catch (e) {}
   const setCollapsed = (value) => {
     collapsed = value;
     header.classList.toggle('nav-collapsed', collapsed);
-    collapse.textContent = collapsed ? '^' : 'v';
-    collapse.setAttribute('aria-expanded', String(!collapsed));
-    collapse.setAttribute('aria-label', collapsed ? '展开导航' : '收起导航');
+    sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+    sidebarToggle.setAttribute('aria-label', collapsed ? '展开导航' : '收起导航');
     try { sessionStorage.setItem('hg-nav-collapsed', collapsed ? '1' : '0'); } catch (e) {}
   };
-  collapse.onclick = () => setCollapsed(!collapsed);
+  sidebarToggle.onclick = () => setCollapsed(!collapsed);
   nav.addEventListener('wheel', (event) => {
     if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) nav.scrollLeft += event.deltaY;
   }, { passive: true });
   setCollapsed(collapsed);
-  document.querySelector('#global-search').onsubmit = (event) => {
+  const searchForm = document.querySelector('#global-search');
+  const searchButton = document.querySelector('#search-toggle');
+  const searchInput = searchForm.querySelector('input');
+  if (params.has('q')) searchInput.value = params.get('q');
+  searchButton.onclick = () => {
+    const expanded = searchButton.getAttribute('aria-expanded') !== 'true';
+    searchForm.hidden = !expanded;
+    searchButton.setAttribute('aria-expanded', String(expanded));
+    searchButton.setAttribute('aria-label', expanded ? '收起搜索' : '展开搜索');
+    if (expanded) searchInput.focus();
+  };
+  searchForm.onsubmit = (event) => {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('q').trim();
     if (query) location.href = 'index.html?q=' + encodeURIComponent(query);
   };
-  const params = new URLSearchParams(location.search);
-  const globalInput = document.querySelector('#global-search input');
-  if (params.has('q')) globalInput.value = params.get('q');
   const account = document.querySelector('#account-toggle');
   const popover = document.querySelector('#account-popover');
   account.onclick = () => {
@@ -475,11 +507,25 @@ function setupSiteChrome() {
     popover.hidden = !open;
   };
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('.header-actions')) {
+    if (!event.target.closest('.header-actions') && !event.target.closest('.global-search')) {
       popover.hidden = true;
       account.setAttribute('aria-expanded', 'false');
+      if (searchButton.getAttribute('aria-expanded') === 'true' && !event.target.closest('.search-toggle')) {
+        searchForm.hidden = true;
+        searchButton.setAttribute('aria-expanded', 'false');
+        searchButton.setAttribute('aria-label', '展开搜索');
+      }
     }
   });
+  window.addEventListener('scroll', () => {
+    document.querySelectorAll('.pagination-bar[data-infinite-scroll]').forEach((container) => {
+      if (!isLegacyLayout() || container._page >= container._pages || container._loading) return;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500) {
+        container._loading = true;
+        Promise.resolve(container._select(container._page + 1)).finally(() => { container._loading = false; });
+      }
+    });
+  }, { passive: true });
 }
 
 function renderPagination(container, page, pages, onSelect) {
@@ -487,12 +533,11 @@ function renderPagination(container, page, pages, onSelect) {
   pages = Math.max(1, Number(pages) || 1);
   page = Math.min(pages, Math.max(1, Number(page) || 1));
   container._select = onSelect;
+  container._page = page;
+  container._pages = pages;
   container._refresh = () => renderPagination(container, page, pages, onSelect);
-  document.body.classList.add('has-pagination');
   if (isLegacyLayout()) {
-    container.innerHTML = page < pages ? '<button class="more-button" type="button">加载更多</button>' : '<span class="pagination-done">已加载全部</span>';
-    const more = container.querySelector('.more-button');
-    if (more) more.onclick = () => onSelect(page + 1);
+    container.innerHTML = '';
     return;
   }
   const values = new Set([1, pages, page - 1, page, page + 1]);

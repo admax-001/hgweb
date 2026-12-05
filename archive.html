@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>历史作品 · 花生解析</title>
+<link rel="stylesheet" href="style.css?v=20261205b">
+</head>
+<body>
+<header class="topbar"></header>
+<main>
+  <section class="hero compact">
+    <div class="eyebrow">ARCHIVE · 历史作品</div>
+    <h1>历史作品</h1>
+    <p>不包含今天更新的作品，每页 8 部。</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><span class="section-label">ALL CATEGORIES</span><h2>全部历史作品</h2></div></div>
+    <div id="status" class="status">正在加载历史作品…</div>
+    <section id="grid" class="grid"></section>
+    <nav class="pagination-bar" id="pagination" aria-label="历史作品分页"></nav>
+  </section>
+</main>
+<footer>花生解析</footer>
+<script src="app.js?v=20261205b"></script>
+<script>
+const CATEGORIES = ['ai-duanju', 'ai-manju', 'ai-huanlian', 'ai-mogai'];
+const CHUNK_SIZE = 8;
+const ARCHIVE = { page: 1, chunks: 0, pages: {}, items: [], totals: {}, loading: false };
+const $ = (selector) => document.querySelector(selector);
+
+function isToday(item) {
+  const date = new Date(item.vod_created || '');
+  if (!Number.isFinite(date.getTime())) return false;
+  const now = new Date();
+  return date.getFullYear() === now.getFullYear()
+    && date.getMonth() === now.getMonth()
+    && date.getDate() === now.getDate();
+}
+
+async function loadChunk() {
+  if (ARCHIVE.loading) return;
+  ARCHIVE.loading = true;
+  const batch = ARCHIVE.chunks + 1;
+  try {
+    const responses = await Promise.all(CATEGORIES.map((category) =>
+      api('/category/' + category + '?page=' + batch + '&size=' + CHUNK_SIZE + '&sort=latest')
+    ));
+    responses.forEach((response, index) => {
+      const category = CATEGORIES[index];
+      ARCHIVE.pages[category] = Number(response.pagecount || Math.ceil((response.total || response.list.length) / CHUNK_SIZE)) || 1;
+      ARCHIVE.totals[category] = Number(response.total || 0);
+      ARCHIVE.items.push(...(response.list || []).map((item) => ({ ...item, archiveCategory: category })));
+    });
+    ARCHIVE.chunks = batch;
+    ARCHIVE.items = [...new Map(ARCHIVE.items.map((item) => [item.vod_id, item])).values()]
+      .filter((item) => !isToday(item))
+      .sort((a, b) => Date.parse(b.vod_created || 0) - Date.parse(a.vod_created || 0));
+    return true;
+  } catch (error) {
+    console.error('历史作品加载失败', error);
+    $('#status').textContent = '历史作品加载失败，请稍后重试。';
+    return false;
+  } finally {
+    ARCHIVE.loading = false;
+  }
+}
+
+function hasMore() {
+  return CATEGORIES.some((category) => ARCHIVE.chunks < (ARCHIVE.pages[category] || 1));
+}
+
+async function showPage(page) {
+  const count = page * PAGE_SIZE;
+  while (ARCHIVE.items.length < count && hasMore()) {
+    if (!await loadChunk()) return;
+  }
+  ARCHIVE.page = page;
+  const pageItems = ARCHIVE.items.slice((page - 1) * PAGE_SIZE, count);
+  $('#grid').innerHTML = gridHtml(pageItems) || '<div class="empty">没有更多历史作品</div>';
+  bindCards($('#grid'));
+  $('#status').textContent = `已收录 ${ARCHIVE.items.length} 部历史作品`;
+  const maxPage = Math.max(1, Math.ceil(ARCHIVE.items.length / PAGE_SIZE));
+  renderPagination($('#pagination'), page, maxPage + (hasMore() ? 1 : 0), showPage);
+}
+
+loadChunk().then((loaded) => { if (loaded) showPage(1); });
+</script>
+</body>
+</html>

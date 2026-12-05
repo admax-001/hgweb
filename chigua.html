@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>花生吃瓜 · 花生解析</title>
-<link rel="stylesheet" href="style.css?v=20261205a">
+<link rel="stylesheet" href="style.css?v=20261205b">
 </head>
 <body>
 <header class="topbar">
@@ -15,7 +15,7 @@
     <a href="topics.html">专辑专题</a>
     <a class="active" href="chigua.html">花生吃瓜</a>
     <a href="api.html">接口</a>
-    <a href="https://huangguoai.io/archives/1224/" target="_blank" rel="noreferrer">博客 ↗</a>
+    <a href="https://huangguoai.io/blog/" target="_blank" rel="noreferrer">博客 ↗</a>
   </nav>
 </header>
 
@@ -59,13 +59,13 @@
     </div>
     <div id="status" class="status">加载中…</div>
     <section id="grid" class="grid"></section>
-    <nav class="pagination-bar" id="load-more" aria-label="吃瓜内容分页"></nav>
+    <nav class="pagination-bar" id="load-more" data-infinite-scroll aria-label="吃瓜内容分页"></nav>
   </section>
 </main>
 
 <footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
 
-<script src="app.js?v=20261205a"></script>
+<script src="app.js?v=20261205b"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const STATE = { cate: 'all', page: 0, pages: 1, total: 0, loading: false };
@@ -105,10 +105,10 @@ async function loadPage(page) {
   setStatus($('#status'), '加载中…');
   try {
     const next = Math.max(1, Number(page) || 1);
-    const d = await api('/chigua?cate=' + STATE.cate + '&page=' + next + '&size=' + PAGE_SIZE);
+    const d = await api('/chigua?cate=' + STATE.cate + '&page=' + next + '&size=' + pageSize());
     const list = d.list || [];
     STATE.page = d.page || next;
-    STATE.pages = Math.max(1, Number(d.pagecount || Math.ceil((d.total || list.length) / PAGE_SIZE)) || 1);
+    STATE.pages = Math.max(1, Number(d.pagecount || Math.ceil((d.total || list.length) / pageSize())) || 1);
     STATE.total = d.total || list.length;
     const append = isLegacyLayout() && next > 1;
     if (!append) grid.innerHTML = '';
