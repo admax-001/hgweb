@@ -10,6 +10,6 @@ run_worker_first = ["/api/*", "/admin", "/admin/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "hgweb-admin"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_name = "hg"
+database_id = "bc96c741-96cb-42f8-9950-068fdb66ebef"
 migrations_dir = "worker/migrations"
