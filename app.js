@@ -19,6 +19,50 @@ const LAYOUT_KEY = 'hg-layout-mode';
 const SITE_ANNOUNCEMENTS = [
   { title: '花生解析新版页面已上线', text: '花生解析新版页面已上线，最新作品持续更新。', date: '2026-12-05' }
 ];
+const ENGLISH_UI = {
+  '全部剧集': 'All Episodes', '排行榜': 'Rankings', '专辑专题': 'Topics', '花生吃瓜': 'Peanut Stories',
+  '接口': 'API', '博客': 'Blog', '花生解析': 'Peanut Parser', '短剧 · 专题 · 排行': 'Drama · Topics · Rankings',
+  '个人中心': 'Profile', '账号功能暂未开放': 'Account features are not available yet',
+  '全部剧集 · 花生解析': 'All Episodes · Peanut Parser',
+  '排行榜 · 花生解析': 'Rankings · Peanut Parser',
+  '专辑专题 · 花生解析': 'Topics · Peanut Parser',
+  '播放 · 花生解析': 'Player · Peanut Parser',
+  '花生吃瓜 · 花生解析': 'Peanut Stories · Peanut Parser',
+  '切换新版': 'Switch to New Layout', '切换旧版': 'Switch to Old Layout',
+  '展开搜索': 'Open Search', '收起搜索': 'Close Search', '指定页码': 'Page number',
+  '上一页': 'Previous page', '下一页': 'Next page',
+  '展开侧边栏': 'Open navigation', '关闭侧边栏': 'Close navigation',
+  '花生解析首页': 'Peanut Parser home', '搜索作品': 'Search titles', '提交搜索': 'Submit search',
+  '搜索作品名称或标签': 'Search titles or tags', '搜索': 'Search', 'CATALOG · 花生精选': 'CATALOG · Peanut Picks',
+  '分类': 'Category', '排序': 'Sort', '筛选器': 'Filters', '最近更新': 'Recently Updated',
+  '最新更新': 'Recently Updated', '当前热播': 'Trending', '独家原创': 'Originals', '随机推荐': 'Random',
+  'AI短剧': 'AI Drama', 'AI成人短剧': 'AI Drama', 'AI漫剧': 'AI Comics', 'AI成人漫剧': 'AI Comics',
+  'AI换脸': 'AI Face Swap', 'AI魔改': 'AI Remix', '查看详情': 'Details', '公告': 'Notice',
+  '按分类与排序浏览作品。': 'Browse titles by category and sort order.',
+  '正在连接视频源站…': 'Connecting to the video source…', '暂无简介': 'No description available',
+  '类型': 'Type', '集数': 'Episodes', '状态': 'Status', '评分': 'Rating', '年份': 'Year',
+  '作者': 'Author', '热度': 'Popularity', '更新': 'Updated', '已完结': 'Completed', '连载中': 'Ongoing',
+  '立即观看 →': 'Watch now →', '最新发布': 'New releases', '该分类暂无内容': 'No items in this category',
+  '历史作品': 'Archive', '全部历史作品': 'All Past Releases', '不包含今天更新的作品，每页 8 部。': 'Excludes releases from today. 8 per page.',
+  '按题材聚合的专题专辑，点击进入查看专辑内剧集。': 'Browse collections by theme.',
+  '全部专辑': 'All Topics', '热播榜': 'Most Watched', '推荐榜': 'Recommended', '潜力榜': 'Rising',
+  '吃瓜': 'Stories', '全部吃瓜': 'All Stories', '热门吃瓜': 'Popular Stories', 'AI原创': 'AI Originals',
+  '访问统计': 'Visit Statistics', '以下数据仅保存在当前浏览器，不代表网站全站访问量或访客人数。': 'These statistics are stored in this browser only; they do not represent total site visits.',
+  '本浏览器累计访问': 'Visits in This Browser', '本浏览器今日访问': 'Visits Today',
+  '首次访问': 'First Visit', '最近访问': 'Last Visit', '接口列表': 'API Reference',
+  '可用接口': 'Available APIs', '接口一览': 'API Endpoints', '数据源说明': 'Data Sources',
+  '播放页': 'Player', '加载中…': 'Loading…', '上一集': 'Previous Episode', '下一集': 'Next Episode',
+  '原始地址 ↗': 'Source ↗', 'DETAIL · 剧集信息': 'DETAIL · Show Info', 'EPISODES · 选集': 'EPISODES · Select',
+  'RELATED · 相关推荐': 'RELATED · You May Like', '全部': 'All', '每页 8 部。': '8 per page.',
+  '跳转': 'Go to', '请输入访问密码以继续。': 'Enter the access password to continue.',
+  '密码错误，请重试。': 'Incorrect password. Try again.', '验证并进入': 'Verify and Enter',
+  '博客访问验证': 'Blog Access', '请输入访问密码以打开博客。': 'Enter the password to open the blog.',
+  '验证并继续': 'Verify and Continue', '返回首页': 'Back to Home',
+  '内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。': 'Content is from public sources for demonstration. Please follow local laws and copyright rules.',
+  '没有更多历史作品': 'No more archived releases', '加载失败，请稍后重试。': 'Could not load. Please try again later.',
+  '源站暂时不可用，请稍后重试。': 'The source is temporarily unavailable. Please try again later.',
+  '暂无专辑': 'No topics available'
+};
 
 // 封面解密参数，与 Worker 里一致
 const IMG_KEY = 'f5d965df75336270';
@@ -28,6 +72,88 @@ const UA_HEADERS = { 'Accept': 'application/json, text/plain, */*' };
 
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const languageTextOriginals = new WeakMap();
+const languageTextApplied = new WeakMap();
+const languageAttributeOriginals = new WeakMap();
+const languageAttributeApplied = new WeakMap();
+const originalPageTitle = typeof document === 'undefined' ? '' : document.title;
+let activeLanguage = 'zh';
+
+function englishText(text) {
+  if (ENGLISH_UI[text]) return ENGLISH_UI[text];
+  let match = text.match(/^第\s*(\d+)\s*集$/);
+  if (match) return 'Episode ' + match[1];
+  match = text.match(/^(\d+)\s*集$/);
+  if (match) return match[1] + ' episodes';
+  match = text.match(/^(\d+)\s*部$/);
+  if (match) return match[1] + ' titles';
+  match = text.match(/^共\s*(\d+)\s*部\s*·\s*第\s*(\d+)\/(\d+)\s*页$/);
+  if (match) return `Total ${match[1]} titles · Page ${match[2]} of ${match[3]}`;
+  match = text.match(/^搜索[：:]\s*(.*)$/);
+  if (match) return 'Search: ' + match[1];
+  return text;
+}
+
+function localizeTextNode(node) {
+  if (node.parentElement && node.parentElement.closest('.language-toggle')) return;
+  const applied = languageTextApplied.get(node);
+  if (!languageTextOriginals.has(node) || (applied !== undefined && node.nodeValue !== applied)) {
+    languageTextOriginals.set(node, node.nodeValue);
+  }
+  const original = languageTextOriginals.get(node);
+  const trimmed = original.trim();
+  const result = activeLanguage === 'en' ? englishText(trimmed) : trimmed;
+  const leading = original.match(/^\s*/)[0];
+  const trailing = original.match(/\s*$/)[0];
+  const next = leading + result + trailing;
+  languageTextApplied.set(node, next);
+  if (node.nodeValue !== next) node.nodeValue = next;
+}
+
+function localizeElementAttributes(element) {
+  if (element.matches('.language-toggle')) return;
+  for (const name of ['placeholder', 'title', 'aria-label']) {
+    if (!element.hasAttribute(name)) continue;
+    let originals = languageAttributeOriginals.get(element);
+    if (!originals) { originals = {}; languageAttributeOriginals.set(element, originals); }
+    let applied = languageAttributeApplied.get(element);
+    if (!applied) { applied = {}; languageAttributeApplied.set(element, applied); }
+    const current = element.getAttribute(name);
+    if (!Object.prototype.hasOwnProperty.call(originals, name) || (applied[name] !== undefined && current !== applied[name])) {
+      originals[name] = current;
+    }
+    const original = originals[name];
+    const next = activeLanguage === 'en' ? (ENGLISH_UI[original] || original) : original;
+    applied[name] = next;
+    if (current !== next) element.setAttribute(name, next);
+  }
+}
+
+function localizeSubtree(root) {
+  if (root.nodeType === Node.TEXT_NODE) {
+    if (root.nodeValue.trim()) localizeTextNode(root);
+    return;
+  }
+  if (root.nodeType !== Node.ELEMENT_NODE && root !== document) return;
+  if (root.nodeType === Node.ELEMENT_NODE) localizeElementAttributes(root);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) if (node.nodeValue.trim()) localizeTextNode(node);
+  if (root.nodeType === Node.ELEMENT_NODE) root.querySelectorAll('*').forEach(localizeElementAttributes);
+}
+
+function setLanguage(language) {
+  activeLanguage = language === 'en' ? 'en' : 'zh';
+  try { localStorage.setItem('hg-language', activeLanguage); } catch (e) { console.warn('Could not save language preference', e); }
+  document.documentElement.lang = activeLanguage === 'en' ? 'en' : 'zh-CN';
+  document.title = activeLanguage === 'en' ? englishText(originalPageTitle) : originalPageTitle;
+  localizeSubtree(document.body);
+  document.querySelectorAll('.language-toggle').forEach((button) => {
+    button.textContent = activeLanguage === 'en' ? '中文' : 'English';
+    button.setAttribute('aria-label', activeLanguage === 'en' ? 'Switch language to Chinese' : '切换到英文');
+  });
 }
 
 async function verifyPagePassword(value) {
@@ -104,6 +230,7 @@ async function signHeaders(pathWithQuery) {
 function mediaUrl(p) {
   if (!p) return '';
   if (/^https?:\/\//i.test(p)) return p;
+  if (/^\/media(?:\?|$)/.test(p)) return WORKER + p;
   if (p.charAt(0) === '/') return SITE + p;
   return p;
 }
@@ -116,8 +243,9 @@ function imgTag(url, alt, cls) {
     '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="240" height="320" fill="#1a1a1a"/><text x="120" y="165" fill="#555" font-size="15" text-anchor="middle">花生</text></svg>'
   );
   const klass = cls ? ' class="' + cls + '"' : '';
-  const attr = real ? ' data-src="' + esc(real) + '"' : '';
-  return '<img src="' + ph + '"' + attr + klass + ' loading="lazy" alt="' + esc(alt || '') + '">';
+  const isWorkerMedia = real.startsWith(WORKER + '/media');
+  const attr = real ? (isWorkerMedia ? ' src="' : ' data-src="') + esc(real) + '"' : '';
+  return '<img src="' + (isWorkerMedia ? esc(real) : ph) + '"' + (isWorkerMedia ? '' : attr) + klass + ' loading="lazy" alt="' + esc(alt || '') + '">';
 }
 
 // ===== 路径翻译 =====
@@ -232,7 +360,17 @@ async function api(path, options) {
   if (workerOwnsPath(path)) {
     const r = await fetch(WORKER + '/api' + path, Object.assign({ headers: Object.assign({}, UA_HEADERS) }, options || {}));
     if (!r.ok) throw Error('Worker HTTP ' + r.status);
-    return await r.json();
+    const data = await r.json();
+    if (Array.isArray(data.list)) {
+      return {
+        ...data,
+        list: data.list.map((item) => ({
+          ...item,
+          vod_pic: item.vod_pic && /^\/media(?:\?|$)/.test(item.vod_pic) ? WORKER + item.vod_pic : item.vod_pic
+        }))
+      };
+    }
+    return data;
   }
 
   const target = translatePath(path);
@@ -447,7 +585,7 @@ function setupSiteChrome() {
       <button class="account-toggle" id="account-toggle" type="button" aria-expanded="false" aria-label="个人中心">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6"></path></svg>
       </button>
-      <div class="account-popover" id="account-popover" hidden><strong>个人中心</strong><span>账号功能暂未开放</span><button class="layout-toggle" id="layout-toggle" type="button"></button></div>
+      <div class="account-popover" id="account-popover" hidden><strong>个人中心</strong><span>账号功能暂未开放</span><button class="language-toggle" id="language-toggle" type="button">English</button><button class="layout-toggle" id="layout-toggle" type="button"></button></div>
     </div>
   </div>
   <div class="secondary-nav-wrap">
@@ -537,6 +675,7 @@ function setupSiteChrome() {
   };
   const account = document.querySelector('#account-toggle');
   const popover = document.querySelector('#account-popover');
+  document.querySelector('#language-toggle').onclick = () => setLanguage(activeLanguage === 'en' ? 'zh' : 'en');
   account.onclick = () => {
     const open = account.getAttribute('aria-expanded') !== 'true';
     account.setAttribute('aria-expanded', String(open));
@@ -562,6 +701,19 @@ function setupSiteChrome() {
       }
     });
   }, { passive: true });
+  const savedLanguage = (() => {
+    try { return localStorage.getItem('hg-language') || 'zh'; }
+    catch (e) { console.warn('Could not read language preference', e); return 'zh'; }
+  })();
+  setLanguage(savedLanguage);
+  const languageObserver = new MutationObserver((records) => {
+    records.forEach((record) => {
+      if (record.type === 'characterData') localizeTextNode(record.target);
+      else if (record.type === 'attributes') localizeElementAttributes(record.target);
+      else record.addedNodes.forEach(localizeSubtree);
+    });
+  });
+  languageObserver.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
 }
 
 function renderPagination(container, page, pages, onSelect) {
@@ -578,7 +730,8 @@ function renderPagination(container, page, pages, onSelect) {
   }
   const values = new Set([1, pages, page - 1, page, page + 1]);
   const list = [...values].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
-  let html = `<button type="button" data-page="${page - 1}" aria-label="上一页" ${page === 1 ? 'disabled' : ''}>‹</button>`;
+  let html = `<div class="pagination-pages${pages > 4 ? '' : ' pagination-pages-full'}">`;
+  html += `<button type="button" data-page="${page - 1}" aria-label="上一页" ${page === 1 ? 'disabled' : ''}>‹</button>`;
   let previous = 0;
   for (const n of list) {
     if (n - previous > 1) html += '<span class="pagination-ellipsis">…</span>';
@@ -586,8 +739,9 @@ function renderPagination(container, page, pages, onSelect) {
     previous = n;
   }
   html += `<button type="button" data-page="${page + 1}" aria-label="下一页" ${page === pages ? 'disabled' : ''}>›</button>`;
+  html += '</div>';
   if (pages > 4) {
-    html += `<form class="pagination-jump"><label for="page-jump">跳转</label><input id="page-jump" name="page" type="number" min="1" max="${pages}" value="${page}" required aria-label="指定页码"><button type="submit">跳转</button></form>`;
+    html += `<form class="pagination-jump"><label for="page-jump">指定页码</label><input id="page-jump" name="page" type="number" min="1" max="${pages}" value="${page}" required aria-label="指定页码"><button type="submit">跳转</button></form>`;
   }
   container.innerHTML = html;
   container.querySelectorAll('button[data-page]').forEach((button) => {
