@@ -104,18 +104,15 @@ footer{text-align:center;border-top:1px solid var(--line);padding:25px;color:var
 
 /* 全站新版导航与首页 */
 .site-header{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--line);padding:10px clamp(16px,5vw,72px) 0}
-.site-header-main{position:relative;min-height:48px;display:flex;align-items:center;gap:clamp(10px,2vw,24px)}
+.site-header-main{min-height:48px;display:flex;align-items:center;gap:clamp(10px,2vw,24px)}
 .sidebar-toggle{width:34px;height:34px;display:grid;align-content:center;justify-content:center;gap:4px;flex:none;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
 .sidebar-toggle span{width:15px;height:1.5px;background:var(--ink);transition:transform .18s ease}
 .sidebar-toggle:hover{border-color:var(--ink);background:var(--accent)}
-.site-header.nav-collapsed .sidebar-toggle span:first-child{transform:translateY(5.5px) rotate(45deg)}
-.site-header.nav-collapsed .sidebar-toggle span:nth-child(2){opacity:0}
-.site-header.nav-collapsed .sidebar-toggle span:last-child{transform:translateY(-5.5px) rotate(-45deg)}
 .site-header .brand{gap:10px;text-decoration:none;flex:none}
 .site-header .brand strong{font-size:15px;white-space:nowrap}
 .site-header .brand small{font-size:10px}
 .site-header .mark{width:36px;height:36px;border-radius:8px}
-.global-search{height:38px;display:flex;flex:1;max-width:560px;margin:0 auto;border:1px solid var(--line);background:#fff;border-radius:9px;overflow:hidden}
+.global-search{position:absolute;top:calc(100% + 8px);left:clamp(16px,5vw,72px);z-index:70;height:38px;width:min(560px,calc(100% - 32px));display:flex;border:1px solid var(--line);background:#fff;border-radius:9px;overflow:hidden;box-shadow:0 8px 22px #0002}
 .global-search[hidden]{display:none}
 .global-search input{min-width:0;flex:1;border:0;outline:0;background:transparent;padding:0 12px;font-size:13px}
 .global-search button{width:42px;border:0;background:transparent;font-size:23px;line-height:1;cursor:pointer;color:var(--muted)}
@@ -137,8 +134,18 @@ footer{text-align:center;border-top:1px solid var(--line);padding:25px;color:var
 .secondary-nav a{height:30px;display:flex;align-items:center;padding:0 13px;border-radius:7px;color:var(--muted);font-size:12px;text-decoration:none;flex:none}
 .secondary-nav a:hover{color:var(--ink);background:#eae7e0}
 .secondary-nav a.active{background:var(--ink);color:#fff}
-.site-header.nav-collapsed .secondary-nav-wrap{height:0}
-.site-header.nav-collapsed .secondary-nav{display:none}
+.drawer-backdrop{position:fixed;inset:0;z-index:100;background:#10100f66;backdrop-filter:blur(2px)}
+.drawer-backdrop[hidden]{display:none}
+.site-drawer{width:min(320px,86vw);height:100%;padding:20px 16px;background:var(--paper);box-shadow:12px 0 40px #0002;animation:drawer-in .18s ease-out}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 20px;border-bottom:1px solid var(--line)}
+.drawer-head .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.drawer-head .brand strong{font-size:15px}
+.drawer-close{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:23px;cursor:pointer}
+.drawer-nav{display:grid;gap:6px;padding-top:16px}
+.drawer-nav a{padding:12px 13px;border-radius:9px;color:var(--muted);font-size:13px;text-decoration:none}
+.drawer-nav a:hover,.drawer-nav a.active{background:var(--ink);color:#fff}
+body.drawer-open{overflow:hidden}
+@keyframes drawer-in{from{transform:translateX(-16px);opacity:.7}to{transform:translateX(0);opacity:1}}
 .home-carousel{position:relative;width:min(1280px,calc(100% - 40px));aspect-ratio:16/5;max-height:430px;min-height:220px;margin:26px auto 16px;overflow:hidden;border-radius:14px;background:#262623;color:white;touch-action:pan-y;user-select:none}
 .home-carousel[hidden],.announcement[hidden]{display:none}
 .carousel-content,.carousel-slide{width:100%;height:100%;display:block}
@@ -184,6 +191,19 @@ footer{text-align:center;border-top:1px solid var(--line);padding:25px;color:var
 .pagination-bar button:disabled{opacity:.38;cursor:default}
 .pagination-ellipsis{padding:0 3px;color:var(--muted)}
 .pagination-done{font-size:11px;color:var(--muted)}
+.pagination-jump{display:flex;align-items:center;gap:5px;margin-left:10px}
+.pagination-jump label{font-size:11px;color:var(--muted)}
+.pagination-jump input{width:58px;height:34px;padding:0 7px;border:1px solid var(--line);border-radius:7px;background:#fff;font:12px "DM Mono",monospace}
+.pagination-jump button{height:34px;padding:0 10px;font:inherit;font-size:11px}
+body:not(.legacy-layout) .grid .card{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff}
+body:not(.legacy-layout) .grid .card .cover{border-radius:11px}
+body:not(.legacy-layout) .grid .card-body{padding:0 10px 12px}
+body:not(.legacy-layout) .announcement,
+body:not(.legacy-layout) .notice-card,
+body:not(.legacy-layout) .page-gate-card,
+body:not(.legacy-layout) .visit-stats article,
+body:not(.legacy-layout) .api-row{border-radius:10px}
+.carousel-slide img{border-radius:0}
 .legacy-layout .home-carousel,.legacy-layout .announcement{display:none}
 .legacy-home-hero{display:none}
 .legacy-layout .legacy-home-hero{display:block}
@@ -196,7 +216,7 @@ footer{text-align:center;border-top:1px solid var(--line);padding:25px;color:var
   .site-header .brand strong{font-size:13px}
   .site-header .brand small{display:none}
   .site-header .mark{width:32px;height:32px}
-  .global-search{position:absolute;left:12px;right:12px;top:52px;z-index:3;flex:none;max-width:none;height:38px;margin:0;box-shadow:0 8px 22px #0002}
+  .global-search{top:calc(100% + 7px);left:12px;right:12px;width:auto;max-width:none}
   .header-actions{margin-left:auto}
   .secondary-nav-wrap{height:39px}
   .secondary-nav a{padding:0 10px}

@@ -12,6 +12,9 @@ const WORKER = 'https://b9.wyzshy.dpdns.org';
 const PAGE_SIZE = 8;
 const LEGACY_PAGE_SIZE = 50;
 const BLOG_URL = 'https://huangguoai.io/blog/';
+const BLOG_GATE_URL = 'blog-gate.html';
+const PAGE_PASSWORD_SALT = '714a5c40621446e70433b26dd9f5ece8';
+const PAGE_PASSWORD_HASH = 'ef6c60e366e87e02a66fa8d12ccba1edc42c894940cc3fba1cc231eb45efe607';
 const LAYOUT_KEY = 'hg-layout-mode';
 const SITE_ANNOUNCEMENTS = [
   { title: '花生解析新版页面已上线', text: '花生解析新版页面已上线，最新作品持续更新。', date: '2026-12-05' }
@@ -25,6 +28,18 @@ const UA_HEADERS = { 'Accept': 'application/json, text/plain, */*' };
 
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function verifyPagePassword(value) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(value), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(PAGE_PASSWORD_SALT.match(/.{2}/g), (byte) => parseInt(byte, 16));
+  const digest = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 150000 },
+    key,
+    256
+  ));
+  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return hex === PAGE_PASSWORD_HASH;
 }
 
 // ===== 封面：源站是 AES-CBC 加密流，浏览器解密后转 dataURL =====
@@ -418,11 +433,11 @@ function setupSiteChrome() {
     ['topics', '专辑专题', 'topics.html'],
     ['chigua', '花生吃瓜', 'chigua.html'],
     ['api', '接口', 'api.html'],
-    ['blog', '博客', BLOG_URL]
+    ['blog', '博客', BLOG_GATE_URL]
   ];
   header.className = 'site-header';
   header.innerHTML = `<div class="site-header-main">
-    <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="true" aria-label="收起导航"><span></span><span></span><span></span></button>
+    <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="false" aria-label="展开侧边栏"><span></span><span></span><span></span></button>
     <a class="brand" href="index.html" aria-label="花生解析首页"><span class="mark">花</span><span><strong>花生解析</strong><small>短剧 · 专题 · 排行</small></span></a>
     <form class="global-search" id="global-search" hidden><input name="q" aria-label="搜索作品" placeholder="搜索作品名称或标签" autocomplete="off"><button type="submit" aria-label="提交搜索">⌕</button></form>
     <div class="header-actions">
@@ -436,7 +451,7 @@ function setupSiteChrome() {
     </div>
   </div>
   <div class="secondary-nav-wrap">
-    <nav class="secondary-nav" id="secondary-nav" aria-label="主导航">${links.map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}"${key === 'blog' ? ' target="_blank" rel="noreferrer"' : ''}>${label}</a>`).join('')}</nav>
+    <nav class="secondary-nav" id="secondary-nav" aria-label="主导航">${links.map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}">${label}</a>`).join('')}</nav>
   </div>`;
   const legacy = isLegacyLayout();
   document.body.classList.toggle('legacy-layout', legacy);
@@ -469,20 +484,41 @@ function setupSiteChrome() {
   const nav = document.querySelector('#secondary-nav');
   const sidebarToggle = document.querySelector('#sidebar-toggle');
   const params = new URLSearchParams(location.search);
-  let collapsed = false;
-  try { collapsed = sessionStorage.getItem('hg-nav-collapsed') === '1'; } catch (e) {}
-  const setCollapsed = (value) => {
-    collapsed = value;
-    header.classList.toggle('nav-collapsed', collapsed);
-    sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-    sidebarToggle.setAttribute('aria-label', collapsed ? '展开导航' : '收起导航');
-    try { sessionStorage.setItem('hg-nav-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  const drawer = document.createElement('div');
+  drawer.className = 'drawer-backdrop';
+  drawer.hidden = true;
+  drawer.innerHTML = `<aside class="site-drawer" role="dialog" aria-modal="true" aria-label="站点导航">
+    <div class="drawer-head"><a class="brand" href="index.html"><span class="mark">花</span><strong>花生解析</strong></a><button class="drawer-close" type="button" aria-label="关闭侧边栏">×</button></div>
+    <nav class="drawer-nav">${links.map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}">${label}</a>`).join('')}</nav>
+  </aside>`;
+  document.body.appendChild(drawer);
+  const closeDrawer = () => {
+    drawer.hidden = true;
+    sidebarToggle.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('drawer-open');
   };
-  sidebarToggle.onclick = () => setCollapsed(!collapsed);
+  sidebarToggle.setAttribute('aria-expanded', 'false');
+  sidebarToggle.setAttribute('aria-label', '展开侧边栏');
+  sidebarToggle.onclick = () => {
+    drawer.hidden = false;
+    document.body.classList.add('drawer-open');
+    sidebarToggle.setAttribute('aria-expanded', 'true');
+    drawer.querySelector('.drawer-close').focus();
+  };
+  drawer.querySelector('.drawer-close').onclick = closeDrawer;
+  drawer.addEventListener('click', (event) => {
+    if (event.target === drawer) closeDrawer();
+  });
+  drawer.querySelectorAll('.drawer-nav a').forEach((link) => { link.onclick = closeDrawer; });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !drawer.hidden) {
+      closeDrawer();
+      sidebarToggle.focus();
+    }
+  });
   nav.addEventListener('wheel', (event) => {
     if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) nav.scrollLeft += event.deltaY;
   }, { passive: true });
-  setCollapsed(collapsed);
   const searchForm = document.querySelector('#global-search');
   const searchButton = document.querySelector('#search-toggle');
   const searchInput = searchForm.querySelector('input');
@@ -550,10 +586,26 @@ function renderPagination(container, page, pages, onSelect) {
     previous = n;
   }
   html += `<button type="button" data-page="${page + 1}" aria-label="下一页" ${page === pages ? 'disabled' : ''}>›</button>`;
+  if (pages > 4) {
+    html += `<form class="pagination-jump"><label for="page-jump">跳转</label><input id="page-jump" name="page" type="number" min="1" max="${pages}" value="${page}" required aria-label="指定页码"><button type="submit">跳转</button></form>`;
+  }
   container.innerHTML = html;
   container.querySelectorAll('button[data-page]').forEach((button) => {
     button.onclick = () => onSelect(Number(button.dataset.page));
   });
+  const jump = container.querySelector('.pagination-jump');
+  if (jump) jump.onsubmit = (event) => {
+    event.preventDefault();
+    const input = jump.querySelector('input');
+    const target = Number(input.value);
+    if (!Number.isInteger(target) || target < 1 || target > pages) {
+      input.setCustomValidity(`请输入 1 到 ${pages} 之间的页码`);
+      input.reportValidity();
+      return;
+    }
+    input.setCustomValidity('');
+    onSelect(target);
+  };
 }
 
 const CATS_FALLBACK = [

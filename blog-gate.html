@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>博客访问验证 · 花生解析</title>
+<link rel="stylesheet" href="style.css?v=20261205d">
+</head>
+<body>
+<header class="topbar"></header>
+<main class="page-gate">
+  <form class="page-gate-card" id="blog-gate-form">
+    <span class="section-label">PASSWORD REQUIRED</span>
+    <h1>博客访问验证</h1>
+    <p>请输入访问密码以打开博客。</p>
+    <label for="blog-gate-password">访问密码</label>
+    <input id="blog-gate-password" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <button type="submit">验证并继续</button>
+    <div class="gate-error" id="blog-gate-error" role="alert" aria-live="polite"></div>
+    <a class="back-link" href="index.html">返回首页</a>
+  </form>
+</main>
+<footer>博客由外部站点提供。</footer>
+<script src="app.js?v=20261205d"></script>
+<script>
+document.querySelector('#blog-gate-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = document.querySelector('#blog-gate-error');
+  try {
+    if (!await verifyPagePassword(document.querySelector('#blog-gate-password').value)) {
+      error.textContent = '密码错误，请重试。';
+      document.querySelector('#blog-gate-password').select();
+      return;
+    }
+    error.textContent = '';
+    location.assign(BLOG_URL);
+  } catch (reason) {
+    console.error('博客密码验证失败', reason);
+    error.textContent = '无法验证密码，请使用最新版浏览器重试。';
+  }
+});
+</script>
+</body>
+</html>
