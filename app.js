@@ -57,6 +57,7 @@ const ENGLISH_UI = {
   '展开搜索': 'Open Search', '收起搜索': 'Close Search', '指定页码': 'Page number',
   '上一页': 'Previous page', '下一页': 'Next page',
   '展开侧边栏': 'Open navigation', '关闭侧边栏': 'Close navigation',
+  '回到顶部': 'Back to top',
   '花生首页': 'Peanut home', '搜索作品': 'Search titles', '提交搜索': 'Submit search',
   '当前页面': 'Current page',
   '搜索作品名称或标签': 'Search titles or tags', '搜索': 'Search', 'CATALOG · 花生精选': 'CATALOG · Peanut Picks',
@@ -122,7 +123,7 @@ function englishText(text) {
 }
 
 function localizeTextNode(node) {
-  if (node.parentElement && node.parentElement.closest('.language-toggle')) return;
+  if (node.parentElement && node.parentElement.closest('.language-toggle, .layout-toggle')) return;
   const applied = languageTextApplied.get(node);
   if (!languageTextOriginals.has(node) || (applied !== undefined && node.nodeValue !== applied)) {
     languageTextOriginals.set(node, node.nodeValue);
@@ -138,7 +139,7 @@ function localizeTextNode(node) {
 }
 
 function localizeElementAttributes(element) {
-  if (element.matches('.language-toggle')) return;
+  if (element.matches('.language-toggle, .layout-toggle')) return;
   for (const name of ['placeholder', 'title', 'aria-label']) {
     if (!element.hasAttribute(name)) continue;
     let originals = languageAttributeOriginals.get(element);
@@ -179,6 +180,8 @@ function setLanguage(language) {
     button.textContent = activeLanguage === 'en' ? '中文' : 'English';
     button.setAttribute('aria-label', activeLanguage === 'en' ? 'Switch language to Chinese' : '切换到英文');
   });
+  document.querySelectorAll('.layout-toggle').forEach(updateLayoutToggleLabel);
+  window.dispatchEvent(new Event('hg-language-change'));
 }
 
 async function verifyPagePassword(value) {
@@ -585,6 +588,37 @@ function pageSize() {
   return isLegacyLayout() ? LEGACY_PAGE_SIZE : PAGE_SIZE;
 }
 
+function updateLayoutToggleLabel(button) {
+  const label = isLegacyLayout() ? '切换新版' : '切换旧版';
+  button.textContent = activeLanguage === 'en' ? englishText(label) : label;
+  button.setAttribute('aria-label', activeLanguage === 'en'
+    ? (isLegacyLayout() ? 'Switch to New Layout' : 'Switch to Old Layout')
+    : (isLegacyLayout() ? '切换到新版布局' : '切换到旧版布局'));
+}
+
+function toggleLayoutMode() {
+  const old = !document.body.classList.contains('legacy-layout');
+  document.body.classList.toggle('legacy-layout', old);
+  try { localStorage.setItem(LAYOUT_KEY, old ? 'legacy' : 'new'); }
+  catch (error) { console.warn('Could not save layout preference', error); }
+  document.querySelectorAll('.layout-toggle').forEach(updateLayoutToggleLabel);
+  window.dispatchEvent(new Event('hg-layout-change'));
+  const filterButton = document.querySelector('#filter-toggle');
+  const filters = document.querySelector('#catalog-filters');
+  const categoryTabs = document.querySelector('#cat-tabs');
+  if (filterButton && filters && categoryTabs) {
+    filterButton.setAttribute('aria-expanded', 'true');
+    filters.hidden = false;
+    categoryTabs.hidden = false;
+  }
+  document.querySelectorAll('.pagination-bar').forEach((bar) => {
+    if (bar._select) bar._select(1);
+    else if (bar._refresh) bar._refresh();
+  });
+  const backToTop = document.querySelector('#back-to-top');
+  if (backToTop) backToTop.hidden = !old || window.scrollY < 400;
+}
+
 function setupSiteChrome() {
   const header = document.querySelector('.topbar');
   if (!header) return;
@@ -612,7 +646,6 @@ function setupSiteChrome() {
       </button>
       <div class="account-popover" id="account-popover" hidden>
         <strong>个人中心</strong><a href="chigua.html">花生吃瓜</a><a href="blog-gate.html">博客</a><a href="api.html">接口</a>
-        <button class="language-toggle" id="language-toggle" type="button">English</button><button class="layout-toggle" id="layout-toggle" type="button"></button>
       </div>
     </div>
   </div>
@@ -627,34 +660,32 @@ function setupSiteChrome() {
     ['my', '我的页面', 'my.html']
   ].map(([key, label, href]) => `<a class="${key === active ? 'active' : ''}" href="${href}"${key === active ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   document.body.appendChild(bottomNav);
+  const floatingTools = document.createElement('div');
+  floatingTools.className = 'floating-tools';
+  floatingTools.innerHTML = '<button class="language-toggle" id="language-toggle" type="button">English</button><button class="layout-toggle" id="layout-toggle" type="button"></button>';
+  document.body.appendChild(floatingTools);
+  const isHomePage = path === '/' || path.endsWith('/index.html');
+  if (isHomePage) {
+    const backToTop = document.createElement('button');
+    backToTop.className = 'back-to-top';
+    backToTop.id = 'back-to-top';
+    backToTop.type = 'button';
+    backToTop.textContent = '↑';
+    backToTop.setAttribute('aria-label', '回到顶部');
+    backToTop.hidden = true;
+    backToTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.body.appendChild(backToTop);
+    window.addEventListener('scroll', () => {
+      backToTop.hidden = !isLegacyLayout() || window.scrollY < 400;
+    }, { passive: true });
+  }
   const legacy = isLegacyLayout();
   document.body.classList.toggle('legacy-layout', legacy);
   const layoutToggle = document.querySelector('#layout-toggle');
-  const updateLayoutLabel = () => {
-    const old = document.body.classList.contains('legacy-layout');
-    layoutToggle.textContent = old ? '切换新版' : '切换旧版';
-    layoutToggle.setAttribute('aria-label', old ? '切换到新版布局' : '切换到旧版布局');
-    layoutToggle.title = layoutToggle.getAttribute('aria-label');
-  };
-  updateLayoutLabel();
-  layoutToggle.onclick = () => {
-    const old = document.body.classList.toggle('legacy-layout');
-    try { localStorage.setItem(LAYOUT_KEY, old ? 'legacy' : 'new'); } catch (e) {}
-    updateLayoutLabel();
-    window.dispatchEvent(new Event('hg-layout-change'));
-    const filterButton = document.querySelector('#filter-toggle');
-    const filters = document.querySelector('#catalog-filters');
-    const categoryTabs = document.querySelector('#cat-tabs');
-    if (filterButton && filters && categoryTabs) {
-      filterButton.setAttribute('aria-expanded', 'true');
-      filters.hidden = false;
-      categoryTabs.hidden = false;
-    }
-    document.querySelectorAll('.pagination-bar').forEach((bar) => {
-      if (bar._select) bar._select(1);
-      else if (bar._refresh) bar._refresh();
-    });
-  };
+  document.querySelectorAll('.layout-toggle').forEach((button) => {
+    updateLayoutToggleLabel(button);
+    button.onclick = toggleLayoutMode;
+  });
   const sidebarToggle = document.querySelector('#sidebar-toggle');
   const params = new URLSearchParams(location.search);
   const drawer = document.createElement('div');
